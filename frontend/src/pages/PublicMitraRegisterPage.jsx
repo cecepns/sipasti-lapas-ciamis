@@ -8,28 +8,49 @@ import { API_ENDPOINTS } from '@/utils/endpoints';
 export function PublicMitraRegisterPage() {
   const [form, setForm] = useState({
     nama_lengkap: '',
+    role: '',
+    nip_nik: '',
     lembaga_instansi: '',
-    peran_asesor: 'Mitra Pembina Spiritual',
-    bidang_keahlian: '',
+    jabatan: '',
     email: '',
     no_hp: '',
     alamat: '',
+    password: '',
   });
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
+  const isWaliPas = form.role === 'wali_pas';
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.nama_lengkap || !form.lembaga_instansi || !form.bidang_keahlian || !form.email || !form.no_hp) {
+    if (
+      !form.nama_lengkap ||
+      !form.role ||
+      (isWaliPas ? !form.nip_nik : !form.lembaga_instansi) ||
+      !form.jabatan ||
+      !form.email ||
+      !form.no_hp ||
+      !form.alamat ||
+      !form.password
+    ) {
       toast.error('Mohon lengkapi seluruh kolom bertanda bintang (*)');
       return;
     }
     setSubmitting(true);
     try {
-      const isWaliPas = form.peran_asesor === 'Wali PAS Pembina';
       const payload = {
-        ...form,
-        role: isWaliPas ? 'wali_pas' : 'mitra',
+        nama_lengkap: form.nama_lengkap,
+        role: form.role,
+        peran_asesor: isWaliPas ? 'Wali PAS Pembina' : 'Mitra Pembina Spiritual',
+        nip_nik: form.nip_nik,
+        lembaga_instansi: isWaliPas ? 'Lapas Kelas IIB Ciamis' : form.lembaga_instansi,
+        bidang_keahlian: form.jabatan,
+        jabatan: form.jabatan,
+        email: form.email,
+        no_hp: form.no_hp,
+        alamat: form.alamat,
+        password: form.password,
       };
       const res = await request.post(API_ENDPOINTS.PUBLIC.MITRA_REGISTER, payload);
       toast.success(res.message || `Registrasi ${isWaliPas ? 'Wali PAS' : 'Mitra'} berhasil dikirim!`);
@@ -94,7 +115,7 @@ export function PublicMitraRegisterPage() {
                     Kemitraan Pembinaan Spiritual
                   </span>
                   <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                    Registrasi Mitra & Asesor Eksternal
+                    Buat Akun Baru Mitra / Wali PAS
                   </h1>
                 </div>
               </div>
@@ -103,72 +124,76 @@ export function PublicMitraRegisterPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Nama Lengkap & Gelar *
+                      Nama Lengkap *
                     </label>
                     <input
                       type="text"
                       required
                       value={form.nama_lengkap}
                       onChange={(e) => setForm({ ...form, nama_lengkap: e.target.value })}
-                      placeholder="Contoh: Ust. Ahmad Fauzi, M.Ag"
+                      placeholder="Nama Lengkap dan Gelar"
                       className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                     />
                   </div>
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Lembaga / Instansi / Pesantren *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={form.lembaga_instansi}
-                      onChange={(e) => setForm({ ...form, lembaga_instansi: e.target.value })}
-                      placeholder="Contoh: Kemenag Kab. Ciamis / Ponpes..."
-                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                    />
-                  </div>
-                </div>
-
-                {/* [REV0011] Pilihan Peran Asesor / Pengisi Pembinaan */}
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Peran Asesor Pengisi *
+                      Hak Akses/Peran *
                     </label>
                     <select
-                      value={form.peran_asesor}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setForm((prev) => ({
-                          ...prev,
-                          peran_asesor: val,
-                          lembaga_instansi:
-                            val === 'Wali PAS Pembina' && (!prev.lembaga_instansi || prev.lembaga_instansi.includes('Kemenag'))
-                              ? 'Lapas Kelas IIB Ciamis'
-                              : prev.lembaga_instansi,
-                        }));
-                      }}
+                      required
+                      value={form.role}
+                      onChange={(e) => setForm({ ...form, role: e.target.value })}
                       className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 bg-white"
                     >
-                      <option value="Mitra Pembina Spiritual">Mitra Pembina Spiritual (Eksternal)</option>
-                      <option value="Penyuluh Agama Islam (Kemenag)">Penyuluh Agama Islam (Kemenag)</option>
-                      <option value="Ustadz / Pengajar Pesantren">Ustadz / Pengajar Pesantren</option>
-                      <option value="Rohaniwan / Konselor Keagamaan">Rohaniwan / Konselor Keagamaan</option>
-                      <option value="Wali PAS Pembina">Wali PAS Pembina (Petugas Lapas Ciamis)</option>
+                      <option value="">Pilih Hak Akses/Peran</option>
+                      <option value="wali_pas">Wali PAS</option>
+                      <option value="mitra">Mitra</option>
                     </select>
                   </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {isWaliPas ? (
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                        NIP *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={form.nip_nik}
+                        onChange={(e) => setForm({ ...form, nip_nik: e.target.value })}
+                        placeholder="199XXX XXXXXX XXXX"
+                        className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                      />
+                    </div>
+                  ) : (
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                        Nama Lembaga/Instansi/Organisasi *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={form.lembaga_instansi}
+                        onChange={(e) => setForm({ ...form, lembaga_instansi: e.target.value })}
+                        placeholder="Lembaga/Instansi/Organisasi"
+                        className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                      />
+                    </div>
+                  )}
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Bidang Keahlian / Materi Pembinaan *
+                      Jabatan *
                     </label>
                     <input
                       type="text"
                       required
-                      value={form.bidang_keahlian}
-                      onChange={(e) => setForm({ ...form, bidang_keahlian: e.target.value })}
-                      placeholder="Tahsin Al-Qur'an, Fiqih, Akhlak, dll"
+                      value={form.jabatan}
+                      onChange={(e) => setForm({ ...form, jabatan: e.target.value })}
+                      placeholder="Jabatan"
                       className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                     />
                   </div>
@@ -177,41 +202,56 @@ export function PublicMitraRegisterPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Email Aktif *
+                      Alamat Email *
                     </label>
                     <input
                       type="email"
                       required
                       value={form.email}
                       onChange={(e) => setForm({ ...form, email: e.target.value })}
-                      placeholder="mitra@instansi.go.id"
+                      placeholder="nama@email.anda"
                       className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                      No. WhatsApp / Telepon *
+                      No. Whatsapp/Telepon *
                     </label>
                     <input
                       type="text"
                       required
                       value={form.no_hp}
                       onChange={(e) => setForm({ ...form, no_hp: e.target.value })}
-                      placeholder="08xxxxxxxxxx"
+                      placeholder="081XXXXXXXXX"
                       className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                     />
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Alamat Lengkap</label>
-                  <textarea
-                    rows={3}
-                    value={form.alamat}
-                    onChange={(e) => setForm({ ...form, alamat: e.target.value })}
-                    placeholder="Alamat domisili atau kantor lembaga..."
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                  />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Alamat *</label>
+                    <input
+                      type="text"
+                      required
+                      value={form.alamat}
+                      onChange={(e) => setForm({ ...form, alamat: e.target.value })}
+                      placeholder="Alamat"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Kata Sandi *</label>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={form.password}
+                      onChange={(e) => setForm({ ...form, password: e.target.value })}
+                      placeholder="Minimal 6 karakter"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    />
+                  </div>
                 </div>
 
                 <button
@@ -222,7 +262,7 @@ export function PublicMitraRegisterPage() {
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                   {submitting
                     ? 'Mengirim Pendaftaran...'
-                    : `Kirim Registrasi ${form.peran_asesor === 'Wali PAS Pembina' ? 'Wali PAS' : 'Mitra'}`}
+                    : `Kirim Registrasi ${isWaliPas ? 'Wali PAS' : 'Mitra'}`}
                 </button>
               </form>
             </>

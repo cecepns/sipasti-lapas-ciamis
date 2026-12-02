@@ -370,7 +370,7 @@ export function UsersPage() {
       <Modal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={form.id ? 'Edit Akun Pengguna' : 'Tambah Wali PAS / Pengguna Baru'}
+        title={form.id ? 'Edit Akun SI PASTI' : 'Tambah Akun SI PASTI'}
         size="lg"
       >
         <form onSubmit={handleSave} className="space-y-4">
@@ -382,15 +382,57 @@ export function UsersPage() {
                 required
                 value={form.nama}
                 onChange={(e) => setForm({ ...form, nama: e.target.value })}
+                placeholder="Nama Lengkap dan Gelar"
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">NIP / NIK</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Hak Akses/Peran *</label>
+              <SelectInput
+                options={ROLE_OPTIONS}
+                value={form.role}
+                onChange={(v) => setForm({ ...form, role: v })}
+                isClearable={false}
+                isSearchable={false}
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {form.role?.value !== 'mitra' ? (
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">NIP</label>
+                <input
+                  type="text"
+                  value={form.nip_nik}
+                  onChange={(e) => setForm({ ...form, nip_nik: e.target.value })}
+                  placeholder="199XXX XXXXXX XXXX"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+            ) : (
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Nama Lembaga/Instansi/Organisasi *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.instansi}
+                  onChange={(e) => setForm({ ...form, instansi: e.target.value })}
+                  placeholder="Lembaga/Instansi/Organisasi"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+            )}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Jabatan *</label>
               <input
                 type="text"
-                value={form.nip_nik}
-                onChange={(e) => setForm({ ...form, nip_nik: e.target.value })}
+                required
+                value={form.jabatan}
+                onChange={(e) => setForm({ ...form, jabatan: e.target.value })}
+                placeholder="Jabatan"
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
               />
             </div>
@@ -398,15 +440,29 @@ export function UsersPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Email *</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Alamat Email *</label>
               <input
                 type="email"
                 required
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
+                placeholder="nama@email.anda"
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
               />
             </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">No. Whatsapp/Telepon</label>
+              <input
+                type="text"
+                value={form.no_hp}
+                onChange={(e) => setForm({ ...form, no_hp: e.target.value })}
+                placeholder="081XXXXXXXXX"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 Kata Sandi {form.id ? '(Kosongkan jika tidak ubah)' : '(Default: sipasti123)'}
@@ -419,19 +475,6 @@ export function UsersPage() {
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
               />
             </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Peran / Hak Akses *</label>
-              <SelectInput
-                options={ROLE_OPTIONS}
-                value={form.role}
-                onChange={(v) => setForm({ ...form, role: v })}
-                isClearable={false}
-                isSearchable={false}
-              />
-            </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Status Akun</label>
               <SelectInput
@@ -440,36 +483,6 @@ export function UsersPage() {
                 onChange={(v) => setForm({ ...form, status: v })}
                 isClearable={false}
                 isSearchable={false}
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Instansi</label>
-              <input
-                type="text"
-                value={form.instansi}
-                onChange={(e) => setForm({ ...form, instansi: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Jabatan</label>
-              <input
-                type="text"
-                value={form.jabatan}
-                onChange={(e) => setForm({ ...form, jabatan: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">No. HP</label>
-              <input
-                type="text"
-                value={form.no_hp}
-                onChange={(e) => setForm({ ...form, no_hp: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
               />
             </div>
           </div>
