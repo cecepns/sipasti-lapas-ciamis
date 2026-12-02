@@ -2573,8 +2573,9 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
       kualifikasi_akhir: 2,
     };
 
-    const sppnVal = Number(currentWbp.sppn_skor || 84.5);
-    const ppksVal = Number(currentWbp.ppks_skor || 4.35);
+    const targetWbpAssessments = assessments.filter((a) => Number(a.wbp_id) === Number(currentWbp.id));
+    const sppnVal = Number(currentWbp.sppn_skor || 0);
+    const ppksVal = Number(currentWbp.ppks_skor || 0);
     const kualVal = currentWbp.kualifikasi_akhir ?? (sppnVal >= 70 ? (ppksVal >= 4.0 ? 2 : 1) : 0);
 
     const selected_wbp_dashboard = {
