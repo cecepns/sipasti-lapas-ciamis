@@ -2467,9 +2467,37 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
     const aWhere = [];
     const aParams = [];
     appendDateRange(aWhere, aParams, 'a.tanggal', startDate, endDate);
+    if (triwulan && !startDate && !endDate) {
+      const twUpper = String(triwulan).toUpperCase().trim();
+      if (twUpper === 'TW-I' || twUpper === 'TW-1' || twUpper === 'I' || twUpper === '1') {
+        aWhere.push('MONTH(a.tanggal) IN (1, 2, 3)');
+      } else if (twUpper === 'TW-II' || twUpper === 'TW-2' || twUpper === 'II' || twUpper === '2') {
+        aWhere.push('MONTH(a.tanggal) IN (4, 5, 6)');
+      } else if (twUpper === 'TW-III' || twUpper === 'TW-3' || twUpper === 'III' || twUpper === '3') {
+        aWhere.push('MONTH(a.tanggal) IN (7, 8, 9)');
+      } else if (twUpper === 'TW-IV' || twUpper === 'TW-4' || twUpper === 'IV' || twUpper === '4') {
+        aWhere.push('MONTH(a.tanggal) IN (10, 11, 12)');
+      }
+    }
+    if (bulan && !String(bulan).toLowerCase().includes('semua')) {
+      const monthNames = {
+        januari: 1, februari: 2, maret: 3, april: 4, mei: 5, juni: 6,
+        juli: 7, agustus: 8, september: 9, oktober: 10, november: 11, desember: 12,
+      };
+      const bLower = String(bulan).toLowerCase().trim();
+      const mNum = parseInt(bLower, 10) || monthNames[bLower] || null;
+      if (mNum >= 1 && mNum <= 12) {
+        aWhere.push('MONTH(a.tanggal) = ?');
+        aParams.push(mNum);
+      }
+    }
     if (program_id) {
       aWhere.push('a.program_id = ?');
       aParams.push(parseInt(program_id, 10));
+    }
+    if (tipe_asesor && ['wali_pas', 'mitra'].includes(String(tipe_asesor).toLowerCase())) {
+      aWhere.push('u_as.role = ?');
+      aParams.push(String(tipe_asesor).toLowerCase());
     }
     const aWhereSql = aWhere.length ? `WHERE ${aWhere.join(' AND ')}` : '';
 
@@ -2501,8 +2529,13 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
     );
 
     const [assessments] = await pool.query(
-      `SELECT a.wbp_id, a.program_id, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter, a.skor_akhir, a.tanggal
-       FROM assessments a ${aWhereSql}`,
+      `SELECT a.wbp_id, a.program_id, p.nama_program, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter,
+        a.sub_ibadah, a.sub_pemahaman, a.sub_kedisiplinan, a.sub_akhlak, a.sub_sosial,
+        a.skor_akhir, a.tanggal
+       FROM assessments a
+       LEFT JOIN programs p ON p.id = a.program_id
+       LEFT JOIN users u_as ON u_as.id = a.asesor_id
+       ${aWhereSql}`,
       aParams
     );
     const [attendances] = await pool.query(
