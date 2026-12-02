@@ -132,7 +132,12 @@ const PASSING_THRESHOLD = 70;
 
 function evaluateSppnPpks(assessments = []) {
   const sppnAll = assessments.filter((a) => a.jenis_penilaian === 'SPPN');
-  const ppksAll = assessments.filter((a) => a.jenis_penilaian === 'PPKS');
+  const ppksExplicit = assessments.filter((a) => a.jenis_penilaian === 'PPKS');
+  const ppksWithKarakter = assessments.filter((a) => {
+    const k = Number(a.nilai_karakter);
+    return Number.isFinite(k) && k >= 1 && k <= 5;
+  });
+  const ppksAll = ppksExplicit.length > 0 ? ppksExplicit : ppksWithKarakter;
 
   const calcSppn = (list) => {
     const count = list.length;
@@ -2608,18 +2613,32 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
         threshold: 4.00,
         pct_achieved: Number(((ppksVal / 4.00) * 100).toFixed(1)),
       },
-      pelaksanaan_line: [
-        { minggu: 'Mg 1', tw_berjalan: 92, tw_sebelumnya: 84 },
-        { minggu: 'Mg 2', tw_berjalan: 95, tw_sebelumnya: 85 },
-        { minggu: 'Mg 3', tw_berjalan: 94, tw_sebelumnya: 88 },
-        { minggu: 'Mg 4', tw_berjalan: 96, tw_sebelumnya: 86 },
-        { minggu: 'Mg 5', tw_berjalan: 95, tw_sebelumnya: 89 },
-        { minggu: 'Mg 6', tw_berjalan: 98, tw_sebelumnya: 90 },
-      ],
-      distribusi_pelaksanaan: [
-        { name: 'Pelaksanaan 1 (Hadir)', value: 38, pct: 95.0, color: '#10b981' },
-        { name: 'Pelaksanaan 0 (Absen)', value: 2, pct: 5.0, color: '#ef4444' },
-      ],
+      pelaksanaan_line: (() => {
+        const byMonth = {};
+        for (const a of targetWbpAssessments) {
+          const d = new Date(a.tanggal);
+          const key = isNaN(d.getTime()) ? 'Lainnya' : d.toLocaleDateString('id-ID', { month: 'short', year: '2-digit' });
+          if (!byMonth[key]) byMonth[key] = { minggu: key, ya: 0, total: 0 };
+          byMonth[key].total += 1;
+          if (a.pelaksanaan === 'Ya') byMonth[key].ya += 1;
+        }
+        return Object.values(byMonth).map((m) => ({
+          minggu: m.minggu,
+          tw_berjalan: m.total ? Number(((m.ya / m.total) * 100).toFixed(1)) : 0,
+          tw_sebelumnya: 0,
+        }));
+      })(),
+      distribusi_pelaksanaan: (() => {
+        const total = targetWbpAssessments.length;
+        const yaCount = targetWbpAssessments.filter((a) => a.pelaksanaan === 'Ya').length;
+        const tidakCount = total - yaCount;
+        const pctYa = total ? Number(((yaCount / total) * 100).toFixed(1)) : 0;
+        const pctTidak = total ? Number(((tidakCount / total) * 100).toFixed(1)) : 0;
+        return [
+          { name: 'Melaksanakan', value: yaCount, pct: pctYa, color: '#10b981' },
+          { name: 'Tidak Melaksanakan', value: tidakCount, pct: pctTidak, color: '#ef4444' },
+        ];
+      })(),
       sppn_benchmark: [
         { label: 'SPPN WBP', value: sppnVal, fill: '#10b981' },
         { label: 'All-WBP (Lapas)', value: 82.4, fill: '#64748b' },
@@ -2628,20 +2647,78 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
         { label: 'PPKS WBP', value: ppksVal, fill: '#f59e0b' },
         { label: 'All-WBP (Lapas)', value: 4.12, fill: '#64748b' },
       ],
-      tabel_program_pivot: [
-        { program: 'Pembelajaran Al-Quran & Tahsin', bulan1: 12, bulan2: 12, bulan3: 11, count: 35, avg_pelaksanaan: '97.2%' },
-        { program: 'Sholat Fardhu Berjamaah', bulan1: 15, bulan2: 16, bulan3: 15, count: 46, avg_pelaksanaan: '95.8%' },
-        { program: 'Kajian Fiqih & Ibadah', bulan1: 8, bulan2: 8, bulan3: 7, count: 23, avg_pelaksanaan: '95.8%' },
-        { program: 'Bimbingan Konseling Rohani', bulan1: 6, bulan2: 6, bulan3: 6, count: 18, avg_pelaksanaan: '100.0%' },
-        { program: 'Peringatan Hari Besar Islam', bulan1: 2, bulan2: 3, bulan3: 3, count: 8, avg_pelaksanaan: '100.0%' },
-      ],
-      tabel_ppks_pivot: [
-        { dimensi: '1. Kesadaran & Praktik Ibadah', bulan1: 4.4, bulan2: 4.5, bulan3: 4.6, avg_nilai: 4.50, status: 'Baik (≥4.0)' },
-        { dimensi: '2. Pemahaman Nilai Keagamaan', bulan1: 4.2, bulan2: 4.3, bulan3: 4.4, avg_nilai: 4.30, status: 'Baik (≥4.0)' },
-        { dimensi: '3. Kedisiplinan Waktu & Aturan', bulan1: 4.1, bulan2: 4.2, bulan3: 4.3, avg_nilai: 4.20, status: 'Baik (≥4.0)' },
-        { dimensi: '4. Perilaku Keseharian & Akhlak', bulan1: 4.3, bulan2: 4.4, bulan3: 4.5, avg_nilai: 4.40, status: 'Baik (≥4.0)' },
-        { dimensi: '5. Hubungan Sosial & Toleransi', bulan1: 4.2, bulan2: 4.3, bulan3: 4.4, avg_nilai: 4.30, status: 'Baik (≥4.0)' },
-      ],
+      tabel_program_pivot: (() => {
+        const twMonthsMap = {
+          'TW-I': [1, 2, 3], 'TW-1': [1, 2, 3],
+          'TW-II': [4, 5, 6], 'TW-2': [4, 5, 6],
+          'TW-III': [7, 8, 9], 'TW-3': [7, 8, 9],
+          'TW-IV': [10, 11, 12], 'TW-4': [10, 11, 12],
+        };
+        const twKey = String(triwulan || 'TW-IV').toUpperCase();
+        const [m1, m2, m3] = twMonthsMap[twKey] || [10, 11, 12];
+        const byProg = {};
+        for (const a of targetWbpAssessments) {
+          const pName = a.nama_program || 'Program Pembinaan';
+          if (!byProg[pName]) byProg[pName] = { program: pName, bulan1: 0, bulan2: 0, bulan3: 0, ya: 0, total: 0 };
+          byProg[pName].total += 1;
+          if (a.pelaksanaan === 'Ya') {
+            byProg[pName].ya += 1;
+            const d = new Date(a.tanggal);
+            const mon = isNaN(d.getTime()) ? 0 : d.getMonth() + 1;
+            if (mon === m1) byProg[pName].bulan1 += 1;
+            else if (mon === m2) byProg[pName].bulan2 += 1;
+            else if (mon === m3) byProg[pName].bulan3 += 1;
+          }
+        }
+        return Object.values(byProg).map((p) => ({
+          program: p.program,
+          bulan1: p.bulan1,
+          bulan2: p.bulan2,
+          bulan3: p.bulan3,
+          count: p.total,
+          avg_pelaksanaan: `${p.total ? ((p.ya / p.total) * 100).toFixed(1) : '0.0'}%`,
+        }));
+      })(),
+      tabel_ppks_pivot: (() => {
+        const twMonthsMap = {
+          'TW-I': [1, 2, 3], 'TW-1': [1, 2, 3],
+          'TW-II': [4, 5, 6], 'TW-2': [4, 5, 6],
+          'TW-III': [7, 8, 9], 'TW-3': [7, 8, 9],
+          'TW-IV': [10, 11, 12], 'TW-4': [10, 11, 12],
+        };
+        const twKey = String(triwulan || 'TW-IV').toUpperCase();
+        const [m1, m2, m3] = twMonthsMap[twKey] || [10, 11, 12];
+        const dims = [
+          { key: 'sub_ibadah', label: '1. Kesadaran & Praktik Ibadah' },
+          { key: 'sub_pemahaman', label: '2. Pemahaman Nilai Keagamaan' },
+          { key: 'sub_kedisiplinan', label: '3. Kedisiplinan Waktu & Aturan' },
+          { key: 'sub_akhlak', label: '4. Perilaku Keseharian & Akhlak' },
+          { key: 'sub_sosial', label: '5. Hubungan Sosial & Toleransi' },
+        ];
+        return dims.map((dim) => {
+          const vals = { b1: [], b2: [], b3: [], all: [] };
+          for (const a of targetWbpAssessments) {
+            const raw = a[dim.key] != null ? Number(a[dim.key]) : Number(a.nilai_karakter);
+            if (!Number.isFinite(raw) || raw < 1 || raw > 5) continue;
+            vals.all.push(raw);
+            const d = new Date(a.tanggal);
+            const mon = isNaN(d.getTime()) ? 0 : d.getMonth() + 1;
+            if (mon === m1) vals.b1.push(raw);
+            else if (mon === m2) vals.b2.push(raw);
+            else if (mon === m3) vals.b3.push(raw);
+          }
+          const avg = (arr) => (arr.length ? Number((arr.reduce((s, v) => s + v, 0) / arr.length).toFixed(2)) : 0);
+          const avgAll = sppnVal === 0 ? 0 : avg(vals.all);
+          return {
+            dimensi: dim.label,
+            bulan1: sppnVal === 0 ? 0 : avg(vals.b1),
+            bulan2: sppnVal === 0 ? 0 : avg(vals.b2),
+            bulan3: sppnVal === 0 ? 0 : avg(vals.b3),
+            avg_nilai: avgAll,
+            status: avgAll === 0 ? '-' : avgAll >= 4.0 ? 'Baik (≥4.0)' : 'Cukup (<4.0)',
+          };
+        });
+      })(),
     };
 
     const paged = scored.slice(offset, offset + limit);
@@ -2913,7 +2990,7 @@ app.get('/api/reports/rekap-periodik', authenticate, async (req, res, next) => {
     const period = ['harian', 'mingguan', 'bulanan', 'triwulan'].includes(req.query.period)
       ? req.query.period
       : 'bulanan';
-    const { startDate, endDate } = req.query;
+    const { startDate, endDate, triwulan } = req.query;
     const wbp_id = parseInt(req.query.wbp_id, 10) || null;
     const program_id = parseInt(req.query.program_id, 10) || null;
     const asesor_id = parseInt(req.query.asesor_id, 10) || null;
@@ -2921,6 +2998,18 @@ app.get('/api/reports/rekap-periodik', authenticate, async (req, res, next) => {
     const where = [];
     const params = [];
     appendDateRange(where, params, 'a.tanggal', startDate, endDate);
+    if (triwulan && !startDate && !endDate) {
+      const twUpper = String(triwulan).toUpperCase().trim();
+      if (twUpper === 'TW-I' || twUpper === 'I' || twUpper === '1') {
+        where.push('MONTH(a.tanggal) IN (1, 2, 3)');
+      } else if (twUpper === 'TW-II' || twUpper === 'II' || twUpper === '2') {
+        where.push('MONTH(a.tanggal) IN (4, 5, 6)');
+      } else if (twUpper === 'TW-III' || twUpper === 'III' || twUpper === '3') {
+        where.push('MONTH(a.tanggal) IN (7, 8, 9)');
+      } else if (twUpper === 'TW-IV' || twUpper === 'IV' || twUpper === '4') {
+        where.push('MONTH(a.tanggal) IN (10, 11, 12)');
+      }
+    }
     if (wbp_id) { where.push('a.wbp_id = ?'); params.push(wbp_id); }
     if (program_id) { where.push('a.program_id = ?'); params.push(program_id); }
     if (asesor_id) { where.push('a.asesor_id = ?'); params.push(asesor_id); }
@@ -2940,7 +3029,10 @@ app.get('/api/reports/rekap-periodik', authenticate, async (req, res, next) => {
         SUM(CASE WHEN a.jenis_penilaian = 'PPKS' THEN 1 ELSE 0 END) AS total_ppks,
         SUM(CASE WHEN a.jenis_penilaian = 'PPKS' AND a.pelaksanaan = 'Ya' THEN 1 ELSE 0 END) AS ppks_ya,
         ROUND(AVG(CASE WHEN a.jenis_penilaian = 'PPKS' THEN a.skor_akhir END), 2) AS rata_ppks,
-        ROUND(AVG(CASE WHEN a.jenis_penilaian = 'PPKS' AND a.nilai_karakter IS NOT NULL THEN a.nilai_karakter END), 2) AS karakter_ppks
+        ROUND(COALESCE(
+          AVG(CASE WHEN a.jenis_penilaian = 'PPKS' AND a.nilai_karakter BETWEEN 1 AND 5 THEN a.nilai_karakter END),
+          AVG(CASE WHEN a.nilai_karakter BETWEEN 1 AND 5 THEN a.nilai_karakter END)
+        ), 2) AS karakter_ppks
        FROM assessments a
        ${whereSql}
        GROUP BY period_key, period_label
