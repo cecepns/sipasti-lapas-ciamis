@@ -215,22 +215,6 @@ export function LandingPage() {
                         <p className="text-[10px] text-slate-500 mt-0.5">Admin, Wali PAS, Kasubsi, Kalapas</p>
                       </div>
                     </Link>
-
-                    <Link
-                      to="/absensi-kiosk"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 transition-colors group"
-                    >
-                      <div className="h-8 w-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 group-hover:bg-amber-600 group-hover:text-white transition-colors">
-                        <ScanFace className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold leading-tight text-slate-900 group-hover:text-emerald-800">
-                          Absensi Face ID (Kiosk)
-                        </p>
-                        <p className="text-[10px] text-slate-500 mt-0.5">Pencatatan biometrik mandiri WBP</p>
-                      </div>
-                    </Link>
                   </div>
                 </div>
               )}
@@ -289,14 +273,6 @@ export function LandingPage() {
               </Link>
             </div>
             <div className="pt-2 border-t border-slate-100 flex flex-col gap-2">
-              <Link
-                to="/absensi-kiosk"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800"
-              >
-                <ScanFace className="h-4 w-4" />
-                Absensi Face ID
-              </Link>
               <Link
                 to="/login"
                 onClick={() => setMobileMenuOpen(false)}
