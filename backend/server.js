@@ -2067,10 +2067,34 @@ app.delete('/api/attendances/:id', authenticate, authorize('admin', 'wali_pas', 
 // 9A. DASBOR UMUM (PEMISAHAN SPPN & PPKS + TREN PERIODIK + DISTRIBUSI REKOMENDASI)
 app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
   try {
-    const { startDate, endDate, program_id, jenis_penilaian, period = 'bulanan' } = req.query;
+    const { startDate, endDate, program_id, jenis_penilaian, triwulan, bulan, period = 'bulanan' } = req.query;
     const where = [];
     const params = [];
     appendDateRange(where, params, 'a.tanggal', startDate, endDate);
+    if (triwulan && !startDate && !endDate) {
+      const twUpper = String(triwulan).toUpperCase().trim();
+      if (twUpper === 'TW-I' || twUpper === 'TW-1' || twUpper === 'TW1' || twUpper === 'I' || twUpper === '1') {
+        where.push('MONTH(a.tanggal) IN (1, 2, 3)');
+      } else if (twUpper === 'TW-II' || twUpper === 'TW-2' || twUpper === 'TW2' || twUpper === 'II' || twUpper === '2') {
+        where.push('MONTH(a.tanggal) IN (4, 5, 6)');
+      } else if (twUpper === 'TW-III' || twUpper === 'TW-3' || twUpper === 'TW3' || twUpper === 'III' || twUpper === '3') {
+        where.push('MONTH(a.tanggal) IN (7, 8, 9)');
+      } else if (twUpper === 'TW-IV' || twUpper === 'TW-4' || twUpper === 'TW4' || twUpper === 'IV' || twUpper === '4') {
+        where.push('MONTH(a.tanggal) IN (10, 11, 12)');
+      }
+    }
+    if (bulan && !String(bulan).toLowerCase().includes('semua')) {
+      const monthNames = {
+        januari: 1, februari: 2, maret: 3, april: 4, mei: 5, juni: 6,
+        juli: 7, agustus: 8, september: 9, oktober: 10, november: 11, desember: 12,
+      };
+      const bLower = String(bulan).toLowerCase().trim();
+      const mNum = parseInt(bLower, 10) || monthNames[bLower] || null;
+      if (mNum >= 1 && mNum <= 12) {
+        where.push('MONTH(a.tanggal) = ?');
+        params.push(mNum);
+      }
+    }
     if (program_id) {
       where.push('a.program_id = ?');
       params.push(parseInt(program_id, 10));
