@@ -120,138 +120,136 @@ export function PublicMitraRegisterPage() {
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Nama Lengkap *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={form.nama_lengkap}
-                      onChange={(e) => setForm({ ...form, nama_lengkap: e.target.value })}
-                      placeholder="Nama Lengkap dan Gelar"
-                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Hak Akses/Peran *
-                    </label>
-                    <select
-                      required
-                      value={form.role}
-                      onChange={(e) => setForm({ ...form, role: e.target.value })}
-                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 bg-white"
-                    >
-                      <option value="">Pilih Hak Akses/Peran</option>
-                      <option value="wali_pas">Wali PAS</option>
-                      <option value="mitra">Mitra</option>
-                    </select>
-                  </div>
+              <form onSubmit={handleSubmit} className="mt-6 space-y-4 max-w-lg mx-auto">
+                <div>
+                  <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                    Nama Lengkap <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.nama_lengkap}
+                    onChange={(e) => setForm({ ...form, nama_lengkap: e.target.value })}
+                    placeholder="Nama Lengkap dan Gelar"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  />
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {isWaliPas ? (
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                        NIP *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={form.nip_nik}
-                        onChange={(e) => setForm({ ...form, nip_nik: e.target.value })}
-                        placeholder="199XXX XXXXXX XXXX"
-                        className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                      />
-                    </div>
-                  ) : (
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                        Nama Lembaga/Instansi/Organisasi *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={form.lembaga_instansi}
-                        onChange={(e) => setForm({ ...form, lembaga_instansi: e.target.value })}
-                        placeholder="Lembaga/Instansi/Organisasi"
-                        className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                      />
-                    </div>
-                  )}
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Jabatan *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={form.jabatan}
-                      onChange={(e) => setForm({ ...form, jabatan: e.target.value })}
-                      placeholder="Jabatan"
-                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                    />
-                  </div>
+                <div>
+                  <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                    Hak Akses/Peran <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    required
+                    value={form.role}
+                    onChange={(e) => setForm({ ...form, role: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  >
+                    <option value="">Pilih Hak Akses/Peran</option>
+                    <option value="wali_pas">Wali PAS</option>
+                    <option value="mitra">Mitra</option>
+                  </select>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                {isWaliPas ? (
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Alamat Email *
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={form.email}
-                      onChange={(e) => setForm({ ...form, email: e.target.value })}
-                      placeholder="nama@email.anda"
-                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                      No. Whatsapp/Telepon *
+                    <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                      NIP <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
                       required
-                      value={form.no_hp}
-                      onChange={(e) => setForm({ ...form, no_hp: e.target.value })}
-                      placeholder="081XXXXXXXXX"
-                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                      value={form.nip_nik}
+                      onChange={(e) => setForm({ ...form, nip_nik: e.target.value })}
+                      placeholder="199XXX XXXXXX XXXX"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                     />
                   </div>
+                ) : (
+                  <div>
+                    <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                      Nama Lembaga/Instansi/Organisasi <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={form.lembaga_instansi}
+                      onChange={(e) => setForm({ ...form, lembaga_instansi: e.target.value })}
+                      placeholder="Lembaga/Instansi/Organisasi"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                    Jabatan <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.jabatan}
+                    onChange={(e) => setForm({ ...form, jabatan: e.target.value })}
+                    placeholder="Jabatan"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  />
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Alamat *</label>
-                    <input
-                      type="text"
-                      required
-                      value={form.alamat}
-                      onChange={(e) => setForm({ ...form, alamat: e.target.value })}
-                      placeholder="Alamat"
-                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Kata Sandi *</label>
-                    <input
-                      type="password"
-                      required
-                      minLength={6}
-                      value={form.password}
-                      onChange={(e) => setForm({ ...form, password: e.target.value })}
-                      placeholder="Minimal 6 karakter"
-                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                    />
-                  </div>
+                <div>
+                  <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                    Alamat Email <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    placeholder="nama@email.anda"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                    No. Whatsapp/Telepon <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.no_hp}
+                    onChange={(e) => setForm({ ...form, no_hp: e.target.value })}
+                    placeholder="081XXXXXXXXX"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                    Alamat <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.alamat}
+                    onChange={(e) => setForm({ ...form, alamat: e.target.value })}
+                    placeholder="Alamat"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                    Kata Sandi <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    placeholder="Minimal 6 karakter"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  />
                 </div>
 
                 <button
