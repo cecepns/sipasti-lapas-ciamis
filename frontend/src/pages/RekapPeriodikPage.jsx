@@ -165,13 +165,6 @@ export function RekapPeriodikPage() {
               ))}
             </div>
           </div>
-
-          <DateRangeFilter
-            startDate={dateRange.startDate}
-            endDate={dateRange.endDate}
-            onChange={setDateRange}
-            showPresets={false}
-          />
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">

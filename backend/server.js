@@ -2469,13 +2469,13 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
     appendDateRange(aWhere, aParams, 'a.tanggal', startDate, endDate);
     if (triwulan && !startDate && !endDate) {
       const twUpper = String(triwulan).toUpperCase().trim();
-      if (twUpper === 'TW-I' || twUpper === 'TW-1' || twUpper === 'I' || twUpper === '1') {
+      if (twUpper === 'TW-I' || twUpper === 'TW-1' || twUpper === 'TW1' || twUpper === 'I' || twUpper === '1') {
         aWhere.push('MONTH(a.tanggal) IN (1, 2, 3)');
-      } else if (twUpper === 'TW-II' || twUpper === 'TW-2' || twUpper === 'II' || twUpper === '2') {
+      } else if (twUpper === 'TW-II' || twUpper === 'TW-2' || twUpper === 'TW2' || twUpper === 'II' || twUpper === '2') {
         aWhere.push('MONTH(a.tanggal) IN (4, 5, 6)');
-      } else if (twUpper === 'TW-III' || twUpper === 'TW-3' || twUpper === 'III' || twUpper === '3') {
+      } else if (twUpper === 'TW-III' || twUpper === 'TW-3' || twUpper === 'TW3' || twUpper === 'III' || twUpper === '3') {
         aWhere.push('MONTH(a.tanggal) IN (7, 8, 9)');
-      } else if (twUpper === 'TW-IV' || twUpper === 'TW-4' || twUpper === 'IV' || twUpper === '4') {
+      } else if (twUpper === 'TW-IV' || twUpper === 'TW-4' || twUpper === 'TW4' || twUpper === 'IV' || twUpper === '4') {
         aWhere.push('MONTH(a.tanggal) IN (10, 11, 12)');
       }
     }
@@ -3046,13 +3046,13 @@ app.get('/api/reports/rekap-periodik', authenticate, async (req, res, next) => {
     appendDateRange(where, params, 'a.tanggal', startDate, endDate);
     if (triwulan && !startDate && !endDate) {
       const twUpper = String(triwulan).toUpperCase().trim();
-      if (twUpper === 'TW-I' || twUpper === 'I' || twUpper === '1') {
+      if (twUpper === 'TW-I' || twUpper === 'TW-1' || twUpper === 'TW1' || twUpper === 'I' || twUpper === '1') {
         where.push('MONTH(a.tanggal) IN (1, 2, 3)');
-      } else if (twUpper === 'TW-II' || twUpper === 'II' || twUpper === '2') {
+      } else if (twUpper === 'TW-II' || twUpper === 'TW-2' || twUpper === 'TW2' || twUpper === 'II' || twUpper === '2') {
         where.push('MONTH(a.tanggal) IN (4, 5, 6)');
-      } else if (twUpper === 'TW-III' || twUpper === 'III' || twUpper === '3') {
+      } else if (twUpper === 'TW-III' || twUpper === 'TW-3' || twUpper === 'TW3' || twUpper === 'III' || twUpper === '3') {
         where.push('MONTH(a.tanggal) IN (7, 8, 9)');
-      } else if (twUpper === 'TW-IV' || twUpper === 'IV' || twUpper === '4') {
+      } else if (twUpper === 'TW-IV' || twUpper === 'TW-4' || twUpper === 'TW4' || twUpper === 'IV' || twUpper === '4') {
         where.push('MONTH(a.tanggal) IN (10, 11, 12)');
       }
     }
