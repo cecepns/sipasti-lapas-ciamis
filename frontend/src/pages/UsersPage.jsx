@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Edit3, Loader2, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { Edit3, Handshake, Loader2, Plus, ShieldCheck, Trash2, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useAuth } from '@/context/AuthContext';
+import { MitraPage } from '@/pages/MitraPage';
 import { request, extractErrorMessage } from '@/utils/request';
 import { API_ENDPOINTS } from '@/utils/endpoints';
 import { usePagination } from '@/hooks/usePagination';
@@ -45,6 +47,10 @@ const EMPTY_FORM = {
 };
 
 export function UsersPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+  const [activeTab, setActiveTab] = useState(isAdmin ? 'accounts' : 'registrations');
+
   const { page, limit, pagination, setPagination, handlePageChange, handleLimitChange, resetPage } =
     usePagination(10);
 
@@ -165,16 +171,58 @@ export function UsersPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">Manajemen Akun</h1>
+        <div>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">Manajemen Akun &amp; Registrasi</h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Kelola akun pengguna internal, Wali PAS, serta persetujuan pendaftaran Mitra &amp; Wali PAS
+          </p>
+        </div>
+        {isAdmin && activeTab === 'accounts' && (
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-emerald-700"
+          >
+            <Plus className="h-4 w-4" />
+            Tambah Akun
+          </button>
+        )}
+      </div>
+
+      {/* Tab Switcher */}
+      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('accounts')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition-all ${
+              activeTab === 'accounts'
+                ? 'bg-emerald-700 text-white shadow-sm'
+                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <Users className="h-4 w-4" />
+            Daftar Akun Pengguna
+          </button>
+        )}
         <button
           type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-emerald-700"
+          onClick={() => setActiveTab('registrations')}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition-all ${
+            activeTab === 'registrations'
+              ? 'bg-emerald-700 text-white shadow-sm'
+              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+          }`}
         >
-          <Plus className="h-4 w-4" />
-          Tambah Akun
+          <Handshake className="h-4 w-4" />
+          Persetujuan Registrasi (Mitra &amp; Wali PAS)
         </button>
       </div>
+
+      {activeTab === 'registrations' ? (
+        <MitraPage embedded />
+      ) : (
+        <>
 
       <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs grid gap-3 md:grid-cols-12">
         <div className="md:col-span-4">
@@ -445,6 +493,8 @@ export function UsersPage() {
           </div>
         </form>
       </Modal>
+        </>
+      )}
     </div>
   );
 }

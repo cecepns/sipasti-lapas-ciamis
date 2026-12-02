@@ -139,7 +139,7 @@ function evaluateSppnPpks(assessments = []) {
     const ya = list.filter((a) => a.pelaksanaan === 'Ya').length;
     const tidak = count - ya;
     const avgSkor = count
-      ? Number((list.reduce((sum, a) => sum + Number(a.skor_akhir || 0), 0) / count).toFixed(2))
+      ? Math.min(100, Number((list.reduce((sum, a) => sum + Number(a.skor_akhir || 0), 0) / count).toFixed(2)))
       : 0;
     const memenuhi = count > 0 && avgSkor >= PASSING_THRESHOLD;
     const kualifikasi = memenuhi ? '1' : '0';
@@ -159,7 +159,7 @@ function evaluateSppnPpks(assessments = []) {
       ? Number((karakterList.reduce((sum, v) => sum + v, 0) / karakterList.length).toFixed(2))
       : 0;
     const avgSkor = count
-      ? Number((list.reduce((sum, a) => sum + Number(a.skor_akhir || 0), 0) / count).toFixed(2))
+      ? Math.min(100, Number((list.reduce((sum, a) => sum + Number(a.skor_akhir || 0), 0) / count).toFixed(2)))
       : 0;
     const nilaiPpks = avgKarakter > 0 ? avgKarakter : (avgSkor > 0 ? Number((avgSkor / 20).toFixed(2)) : 0);
     // Skala PPKS 1.00 - 5.00: >= 4.00 = 2 (Baik), 3.00 - 3.99 = 1 (Cukup), < 3.00 = 0 (Kurang)
@@ -179,6 +179,16 @@ function evaluateSppnPpks(assessments = []) {
 
   const sppn = calcSppn(sppnAll);
   const ppks = calcPpks(ppksAll);
+
+  // Jika nilai SPPN = 0 (tidak ada pelaksanaan/kehadiran), maka PPKS tidak boleh > 0
+  if (sppn.avgSkor === 0) {
+    ppks.nilaiPpks = 0;
+    ppks.avgKarakter = 0;
+    ppks.avgSkor = 0;
+    ppks.kualifikasi = '0';
+    ppks.kualifikasiLabel = 'Kurang (0)';
+    ppks.memenuhi = false;
+  }
 
   // Evaluasi Kualifikasi Akhir (Sesuai PDF Dokumen Resmi):
   // Kualifikasi Akhir = 2: Memenuhi Syarat dan Direkomendasikan (SPPN >= 70 & PPKS >= 4.0)

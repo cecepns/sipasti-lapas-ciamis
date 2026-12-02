@@ -42,7 +42,7 @@ const EMPTY_FORM = {
   catatan_admin: '',
 };
 
-export function MitraPage() {
+export function MitraPage({ embedded = false }) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
   const canCreate = ['admin', 'mitra'].includes(user?.role);
@@ -165,19 +165,21 @@ export function MitraPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">Data Mitra</h1>
-        {canCreate && (
-          <button
-            type="button"
-            onClick={openCreate}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-emerald-700"
-          >
-            <Plus className="h-4 w-4" />
-            Tambah Mitra
-          </button>
-        )}
-      </div>
+      {!embedded && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">Data Mitra</h1>
+          {canCreate && (
+            <button
+              type="button"
+              onClick={openCreate}
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-emerald-700"
+            >
+              <Plus className="h-4 w-4" />
+              Tambah Mitra
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs grid gap-3 md:grid-cols-12">
         <div className="md:col-span-5">

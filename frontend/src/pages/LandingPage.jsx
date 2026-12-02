@@ -602,7 +602,7 @@ export function LandingPage() {
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              Kualitatif Komplementer (5 Sub-indikator)
+              Kualitatif Komplementer
             </p>
           </div>
         </div>
@@ -644,12 +644,12 @@ export function LandingPage() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mt-5">
-            {/* Card 1: Rekomendasi (Sum WBP Kualifikasi akhir Direkomendasikan + Direkomendasikan dengan Pertimbangan) */}
+            {/* Card 1: WBP Direkomendasikan */}
             <div className="rounded-2xl bg-white p-5 border border-slate-200 flex flex-col justify-between shadow-xs">
               <div>
-                <span className="text-xs text-slate-500 font-semibold block">Rekomendasi</span>
+                <span className="text-xs text-slate-500 font-semibold block">WBP Direkomendasikan</span>
                 <span className="text-[10px] text-slate-400 font-medium block leading-tight mt-0.5">
-                  (Sum WBP Kualifikasi akhir Direkomendasikan + Direkomendasikan dengan Pertimbangan)
+                  Total WBP yang memenuhi syarat rekomendasi
                 </span>
                 <p className="text-3xl font-black text-slate-900 mt-2">{compData.rekomendasi} <span className="text-sm font-bold text-slate-500">WBP</span></p>
               </div>
@@ -658,10 +658,10 @@ export function LandingPage() {
               </p>
             </div>
 
-            {/* Card 2: % Pelaksanaan */}
+            {/* Card 2: Persentase Pelaksanaan */}
             <div className="rounded-2xl bg-white p-5 border border-slate-200 flex flex-col justify-between shadow-xs">
               <div>
-                <span className="text-xs text-slate-500 font-semibold block">% Pelaksanaan</span>
+                <span className="text-xs text-slate-500 font-semibold block">Persentase Pelaksanaan</span>
                 <span className="text-[10px] text-slate-400 font-medium block leading-tight mt-0.5">
                   Tingkat partisipasi kegiatan pembinaan
                 </span>
@@ -672,10 +672,10 @@ export function LandingPage() {
               </p>
             </div>
 
-            {/* Card 3: x̄ SPPN */}
+            {/* Card 3: Rata-rata Nilai SPPN */}
             <div className="rounded-2xl bg-white p-5 border border-slate-200 flex flex-col justify-between shadow-xs">
               <div>
-                <span className="text-xs text-slate-500 font-semibold block">x̄ SPPN</span>
+                <span className="text-xs text-slate-500 font-semibold block">Rata-rata Nilai SPPN</span>
                 <span className="text-[10px] text-slate-400 font-medium block leading-tight mt-0.5">
                   Rata-rata Skor SPPN (Ambang Batas ≥ 70)
                 </span>
@@ -689,10 +689,10 @@ export function LandingPage() {
               </p>
             </div>
 
-            {/* Card 4: x̄ PPKS */}
+            {/* Card 4: Rata-rata Nilai PPKS */}
             <div className="rounded-2xl bg-white p-5 border border-slate-200 flex flex-col justify-between shadow-xs">
               <div>
-                <span className="text-xs text-slate-500 font-semibold block">x̄ PPKS</span>
+                <span className="text-xs text-slate-500 font-semibold block">Rata-rata Nilai PPKS</span>
                 <span className="text-[10px] text-slate-400 font-medium block leading-tight mt-0.5">
                   Rata-rata Indeks Karakter (Standar Mutu ≥ 4.00)
                 </span>
@@ -750,9 +750,9 @@ export function LandingPage() {
                   <span className="text-slate-600 font-semibold">
                     SPPN: <strong className="text-emerald-700">{prog.jumlah_ya || 0} Sesi</strong>
                   </span>
-                  {/* [REV0007] Ganti label Karakter menjadi PPKS */}
+                  {/* [REV0007] Ganti label Karakter menjadi PPKS; jika tidak ada kegiatan SPPN (0 sesi), PPKS = 0 */}
                   <span className="text-amber-700 font-bold">
-                    PPKS: {prog.rata_karakter || '4.2'} / 5
+                    PPKS: {Number(prog.jumlah_ya || 0) > 0 && Number(prog.rata_karakter || 0) > 0 ? Number(prog.rata_karakter).toFixed(1) : '0'} / 5
                   </span>
                 </div>
               </div>

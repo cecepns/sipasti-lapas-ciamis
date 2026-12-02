@@ -123,13 +123,13 @@ export function DashboardAsesorPage({ isEmbedded = false }) {
                 <tr>
                   <th className="px-4 py-3.5">Nama Asesor</th>
                   <th className="px-4 py-3.5 text-center">Peran</th>
-                  <th className="px-4 py-3.5 text-center">Jumlah WBP Dibina</th>
-                  <th className="px-4 py-3.5 text-center">x̄ % Pelaksanaan (WBP Dibina)</th>
+                  <th className="px-4 py-3.5 text-center">Jumlah WBP</th>
+                  <th className="px-4 py-3.5 text-center">Pelaksanaan WBP</th>
                   <th className="px-4 py-3.5 text-center bg-emerald-50/50 text-emerald-800">
-                    x̄ Kualifikasi SPPN (WBP Dibina)
+                    Rata-rata Nilai SPPN WBP
                   </th>
                   <th className="px-4 py-3.5 text-center bg-amber-50/50 text-amber-800">
-                    x̄ Kualifikasi PPKS (WBP Dibina)
+                    Rata-rata Nilai PPKS WBP
                   </th>
                 </tr>
               </thead>

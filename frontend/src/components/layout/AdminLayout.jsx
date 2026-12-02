@@ -49,8 +49,7 @@ const NAV_GROUPS = [
     items: [
       { to: '/app/wbp', label: 'Data Warga Binaan', icon: Users, badge: 'bg-cyan-500/25 text-cyan-300', roles: ['admin', 'wali_pas', 'kasubsi', 'kasi_binadik', 'kalapas'] },
       { to: '/app/programs', label: 'Program Pembinaan', icon: BookOpenCheck, badge: 'bg-lime-500/25 text-lime-300', roles: ['admin', 'wali_pas', 'kasubsi', 'kasi_binadik', 'kalapas'] },
-      { to: '/app/mitra', label: 'Data Mitra', icon: Handshake, badge: 'bg-pink-500/25 text-pink-300', roles: ['admin', 'mitra', 'kasubsi'] },
-      { to: '/app/users', label: 'Manajemen Akun', icon: ShieldCheck, badge: 'bg-rose-500/25 text-rose-300', roles: ['admin'] },
+      { to: '/app/users', label: 'Manajemen Akun', icon: ShieldCheck, badge: 'bg-rose-500/25 text-rose-300', roles: ['admin', 'mitra', 'kasubsi'] },
     ],
   },
   {

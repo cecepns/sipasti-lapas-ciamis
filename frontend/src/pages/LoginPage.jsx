@@ -161,9 +161,9 @@ export function LoginPage() {
 
           {/* [REV0009] Ubah teks link registrasi */}
           <div className="mt-5 text-center text-xs text-slate-500">
-            Mitra Keagamaan belum memiliki akun?{' '}
+            Belum memiliki akun?{' '}
             <Link to="/registrasi-mitra" className="font-bold text-emerald-700 hover:underline">
-              Mendaftar sebagai Mitra Pembina Spiritual
+              Buat akun baru Mitra atau Wali PAS
             </Link>
           </div>
         </div>

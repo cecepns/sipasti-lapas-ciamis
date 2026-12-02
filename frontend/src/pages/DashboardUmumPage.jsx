@@ -526,10 +526,10 @@ export function DashboardUmumPage({ isEmbedded = false }) {
 
               {/* 4. Mitra Aktif */}
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between hover:border-slate-300 transition-colors">
-                <span className="text-xs font-bold text-slate-500">{bu.mitra_aktif.title}</span>
+                <span className="text-xs font-bold text-slate-500">Mitra Aktif</span>
                 <div className="my-2">
                   <p className="text-2xl font-black text-slate-900">{formatNumber(bu.mitra_aktif.value)}</p>
-                  <span className="text-[11px] text-slate-400 font-medium">{bu.mitra_aktif.unit}</span>
+                  <span className="text-[11px] text-slate-400 font-medium">orang</span>
                 </div>
                 <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 pt-2 border-t border-slate-100">
                   <ArrowUpRight className="h-3.5 w-3.5" />
@@ -566,12 +566,12 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                 </div>
               </div>
 
-              {/* 7. Total Direkomendasikan */}
+              {/* 7. Total WBP Direkomendasikan */}
               <div className="rounded-2xl border border-emerald-700 bg-emerald-700 text-white p-4 shadow-xs flex flex-col justify-between">
-                <span className="text-xs font-bold text-emerald-100">{bu.total_direkomendasikan.title}</span>
+                <span className="text-xs font-bold text-emerald-100">Total WBP Direkomendasikan</span>
                 <div className="my-2">
                   <p className="text-2xl font-black">{formatNumber(bu.total_direkomendasikan.value)}</p>
-                  <span className="text-[11px] text-emerald-200 font-medium">Kualifikasi 2 (Direkomendasikan)</span>
+                  <span className="text-[11px] text-emerald-200 font-medium">WBP</span>
                 </div>
                 <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-100 pt-2 border-t border-emerald-600">
                   <ArrowUpRight className="h-3.5 w-3.5" />
@@ -877,7 +877,7 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                       <Tooltip />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
                       <Line type="monotone" dataKey="walipas" name="Wali PAS" stroke="#059669" strokeWidth={2.5} dot={{ r: 3 }} />
-                      <Line type="monotone" dataKey="mitra" name="Mitra Kemenag/Pesantren" stroke="#8b5cf6" strokeWidth={2.5} dot={{ r: 3 }} />
+                      <Line type="monotone" dataKey="mitra" name="Mitra" stroke="#8b5cf6" strokeWidth={2.5} dot={{ r: 3 }} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
