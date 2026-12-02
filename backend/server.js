@@ -3034,7 +3034,7 @@ app.get('/api/dashboard/program', authenticate, async (req, res, next) => {
 // 9D. DASBOR ASESOR (KINERJA WALI PAS & MITRA)
 app.get('/api/dashboard/asesor', authenticate, async (req, res, next) => {
   try {
-    const { startDate, endDate, role, search } = req.query;
+    const { startDate, endDate, role, search, triwulan, bulan } = req.query;
     const uWhere = [`u.role IN ('wali_pas', 'mitra')`];
     const uParams = [];
 
