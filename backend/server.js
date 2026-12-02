@@ -465,8 +465,8 @@ app.get('/api/public/summary', async (req, res, next) => {
     const terlaksana = Number(assessStats.terlaksana || 0);
     const tingkatPelaksanaan = totalPenilaian > 0 ? Number(((terlaksana / totalPenilaian) * 100).toFixed(1)) : 0;
 
-    const rataSppn = Number(assessStats.rata_sppn || 82.4);
-    const rataPpks5 = Number(assessStats.rata_ppks_5 || (assessStats.rata_ppks_100 ? (Number(assessStats.rata_ppks_100) / 20).toFixed(2) : 4.12));
+    const rataSppn = Number(assessStats.rata_sppn || 0);
+    const rataPpks5 = Number(assessStats.rata_ppks_5 || (assessStats.rata_ppks_100 ? (Number(assessStats.rata_ppks_100) / 20).toFixed(2) : 0));
     const rataPpks100 = Number(assessStats.rata_ppks_100 || 77.33);
 
     // Hitung perbandingan hari berjalan TW-IV (1 Okt - 19 Nov, 50 hari) vs TW-III (1 Jul - 19 Agu, 50 hari) (REV0004)
@@ -2233,8 +2233,8 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
     const totalP = Number(kpi.total_penilaian || 0);
     const totalYa = Number(kpi.total_ya || 0);
     const tingkatPelaksanaan = totalP > 0 ? Number(((totalYa / totalP) * 100).toFixed(1)) : 0;
-    const rataSppn = Number(kpi.rata_sppn || 82.4);
-    const rataPpks5 = Number(kpi.karakter_ppks || (kpi.rata_ppks ? (Number(kpi.rata_ppks) / 20).toFixed(2) : 4.12));
+    const rataSppn = Number(kpi.rata_sppn || 0);
+    const rataPpks5 = Number(kpi.karakter_ppks || (kpi.rata_ppks ? (Number(kpi.rata_ppks) / 20).toFixed(2) : 0));
     const rataPpks100 = Number(kpi.rata_ppks || 77.33);
 
     const section0_system = {
@@ -2314,8 +2314,8 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
     // BAGIAN SEKUNDER (Alignmen & Diagnosa Program secara holistik)
     const bagian_sekunder = {
       sebaran_pelaksanaan: [
-        { name: 'Pelaksanaan = 1 (Ya)', count: totalYa || 360, pct: tingkatPelaksanaan || 94.2, color: '#10b981' },
-        { name: 'Pelaksanaan = 0 (Tidak)', count: Number(kpi.total_tidak || 24), pct: Number((100 - (tingkatPelaksanaan || 94.2)).toFixed(1)), color: '#ef4444' },
+        { name: 'Melaksanakan', count: totalYa, pct: tingkatPelaksanaan, color: '#10b981' },
+        { name: 'Tidak Melaksanakan', count: Number(kpi.total_tidak || 0), pct: Number((100 - tingkatPelaksanaan).toFixed(1)), color: '#ef4444' },
       ],
       sebaran_predikat: [
         { name: 'Direkomendasikan (Kual 2)', count: kual2Count, pct: Number(((kual2Count / totalActiveWbp) * 100).toFixed(1)), color: '#10b981' },
@@ -2362,7 +2362,7 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
     ]).map((p) => ({
       nama_program: p.nama_program.replace('Pembelajaran ', '').replace('Bimbingan ', ''),
       bobot: Number(p.bobot),
-      pelaksanaan: Number(p.jumlah_ya || (p.target_bulanan * 3 * 0.94)),
+      pelaksanaan: Number(p.jumlah_ya || 0),
       target: Number(p.target_bulanan || 10) * 3,
     }));
 
