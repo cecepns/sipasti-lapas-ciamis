@@ -2515,6 +2515,30 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
         aParams.push(mNum);
       }
     }
+    if (triwulan && !startDate && !endDate) {
+      const twUpper = String(triwulan).toUpperCase().trim();
+      if (twUpper === 'TW-I' || twUpper === 'TW-1' || twUpper === 'TW1' || twUpper === 'I' || twUpper === '1') {
+        aWhere.push('MONTH(a.tanggal) IN (1, 2, 3)');
+      } else if (twUpper === 'TW-II' || twUpper === 'TW-2' || twUpper === 'TW2' || twUpper === 'II' || twUpper === '2') {
+        aWhere.push('MONTH(a.tanggal) IN (4, 5, 6)');
+      } else if (twUpper === 'TW-III' || twUpper === 'TW-3' || twUpper === 'TW3' || twUpper === 'III' || twUpper === '3') {
+        aWhere.push('MONTH(a.tanggal) IN (7, 8, 9)');
+      } else if (twUpper === 'TW-IV' || twUpper === 'TW-4' || twUpper === 'TW4' || twUpper === 'IV' || twUpper === '4') {
+        aWhere.push('MONTH(a.tanggal) IN (10, 11, 12)');
+      }
+    }
+    if (bulan && !String(bulan).toLowerCase().includes('semua')) {
+      const monthNames = {
+        januari: 1, februari: 2, maret: 3, april: 4, mei: 5, juni: 6,
+        juli: 7, agustus: 8, september: 9, oktober: 10, november: 11, desember: 12,
+      };
+      const bLower = String(bulan).toLowerCase().trim();
+      const mNum = parseInt(bLower, 10) || monthNames[bLower] || null;
+      if (mNum >= 1 && mNum <= 12) {
+        aWhere.push('MONTH(a.tanggal) = ?');
+        aParams.push(mNum);
+      }
+    }
     if (program_id) {
       aWhere.push('a.program_id = ?');
       aParams.push(parseInt(program_id, 10));
@@ -2827,6 +2851,30 @@ app.get('/api/dashboard/program', authenticate, async (req, res, next) => {
     const aWhere = [];
     const aParams = [];
     appendDateRange(aWhere, aParams, 'a.tanggal', startDate, endDate);
+    if (triwulan && !startDate && !endDate) {
+      const twUpper = String(triwulan).toUpperCase().trim();
+      if (twUpper === 'TW-I' || twUpper === 'TW-1' || twUpper === 'TW1' || twUpper === 'I' || twUpper === '1') {
+        aWhere.push('MONTH(a.tanggal) IN (1, 2, 3)');
+      } else if (twUpper === 'TW-II' || twUpper === 'TW-2' || twUpper === 'TW2' || twUpper === 'II' || twUpper === '2') {
+        aWhere.push('MONTH(a.tanggal) IN (4, 5, 6)');
+      } else if (twUpper === 'TW-III' || twUpper === 'TW-3' || twUpper === 'TW3' || twUpper === 'III' || twUpper === '3') {
+        aWhere.push('MONTH(a.tanggal) IN (7, 8, 9)');
+      } else if (twUpper === 'TW-IV' || twUpper === 'TW-4' || twUpper === 'TW4' || twUpper === 'IV' || twUpper === '4') {
+        aWhere.push('MONTH(a.tanggal) IN (10, 11, 12)');
+      }
+    }
+    if (bulan && !String(bulan).toLowerCase().includes('semua')) {
+      const monthNames = {
+        januari: 1, februari: 2, maret: 3, april: 4, mei: 5, juni: 6,
+        juli: 7, agustus: 8, september: 9, oktober: 10, november: 11, desember: 12,
+      };
+      const bLower = String(bulan).toLowerCase().trim();
+      const mNum = parseInt(bLower, 10) || monthNames[bLower] || null;
+      if (mNum >= 1 && mNum <= 12) {
+        aWhere.push('MONTH(a.tanggal) = ?');
+        aParams.push(mNum);
+      }
+    }
 
     const [[wbpActive]] = await pool.query(`SELECT COUNT(*) AS cnt FROM wbp WHERE status = 'aktif'`);
     const activeWbpCount = Math.max(1, Number(wbpActive.cnt || 120));
@@ -2851,11 +2899,11 @@ app.get('/api/dashboard/program', authenticate, async (req, res, next) => {
 
     const enriched = rows.map((r) => {
       const targetKolektif = Math.max(1, Math.round(Number(r.target_bulanan || 10) * activeWbpCount * 3));
-      const jumlahYa = Number(r.jumlah_ya || Math.round(targetKolektif * 0.94));
-      const totalLog = Number(r.total_penilaian || Math.round(targetKolektif * 0.98));
-      const rasioPelaksanaan = totalLog > 0 ? Number(((jumlahYa / totalLog) * 100).toFixed(1)) : 94.2;
+      const jumlahYa = Number(r.jumlah_ya || 0);
+      const totalLog = Number(r.total_penilaian || 0);
+      const rasioPelaksanaan = totalLog > 0 ? Number(((jumlahYa / totalLog) * 100).toFixed(1)) : 0;
 
-      const rataSppn = r.rata_sppn !== null ? Number(r.rata_sppn) : 82.4;
+      const rataSppn = r.rata_sppn !== null ? Math.min(100, Number(r.rata_sppn)) : 0;
       const kualifikasiSppn = rataSppn >= 70 ? '1' : '0';
 
       const rataPpks = r.rata_ppks !== null ? Number(r.rata_ppks) : 4.30;
@@ -3003,6 +3051,30 @@ app.get('/api/dashboard/asesor', authenticate, async (req, res, next) => {
     const aWhere = [];
     const aParams = [];
     appendDateRange(aWhere, aParams, 'a.tanggal', startDate, endDate);
+    if (triwulan && !startDate && !endDate) {
+      const twUpper = String(triwulan).toUpperCase().trim();
+      if (twUpper === 'TW-I' || twUpper === 'TW-1' || twUpper === 'TW1' || twUpper === 'I' || twUpper === '1') {
+        aWhere.push('MONTH(a.tanggal) IN (1, 2, 3)');
+      } else if (twUpper === 'TW-II' || twUpper === 'TW-2' || twUpper === 'TW2' || twUpper === 'II' || twUpper === '2') {
+        aWhere.push('MONTH(a.tanggal) IN (4, 5, 6)');
+      } else if (twUpper === 'TW-III' || twUpper === 'TW-3' || twUpper === 'TW3' || twUpper === 'III' || twUpper === '3') {
+        aWhere.push('MONTH(a.tanggal) IN (7, 8, 9)');
+      } else if (twUpper === 'TW-IV' || twUpper === 'TW-4' || twUpper === 'TW4' || twUpper === 'IV' || twUpper === '4') {
+        aWhere.push('MONTH(a.tanggal) IN (10, 11, 12)');
+      }
+    }
+    if (bulan && !String(bulan).toLowerCase().includes('semua')) {
+      const monthNames = {
+        januari: 1, februari: 2, maret: 3, april: 4, mei: 5, juni: 6,
+        juli: 7, agustus: 8, september: 9, oktober: 10, november: 11, desember: 12,
+      };
+      const bLower = String(bulan).toLowerCase().trim();
+      const mNum = parseInt(bLower, 10) || monthNames[bLower] || null;
+      if (mNum >= 1 && mNum <= 12) {
+        aWhere.push('MONTH(a.tanggal) = ?');
+        aParams.push(mNum);
+      }
+    }
 
     const [rows] = await pool.query(
       `SELECT u.id, u.nama, u.role, u.instansi, u.jabatan, u.email, u.status,
