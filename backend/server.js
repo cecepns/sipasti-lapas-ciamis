@@ -2675,11 +2675,23 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
       })(),
       sppn_benchmark: [
         { label: 'SPPN WBP', value: sppnVal, fill: '#10b981' },
-        { label: 'All-WBP (Lapas)', value: 82.4, fill: '#64748b' },
+        {
+          label: 'All-WBP (Lapas)',
+          value: evaluated.length
+            ? Number((evaluated.reduce((s, w) => s + Number(w.sppn_skor || 0), 0) / evaluated.length).toFixed(1))
+            : 0,
+          fill: '#64748b',
+        },
       ],
       ppks_benchmark: [
         { label: 'PPKS WBP', value: ppksVal, fill: '#f59e0b' },
-        { label: 'All-WBP (Lapas)', value: 4.12, fill: '#64748b' },
+        {
+          label: 'All-WBP (Lapas)',
+          value: evaluated.length
+            ? Number((evaluated.reduce((s, w) => s + Number(w.ppks_skor || 0), 0) / evaluated.length).toFixed(2))
+            : 0,
+          fill: '#64748b',
+        },
       ],
       tabel_program_pivot: (() => {
         const twMonthsMap = {
