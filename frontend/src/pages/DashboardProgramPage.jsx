@@ -408,34 +408,19 @@ export function DashboardProgramPage({ isEmbedded = false }) {
                       <YAxis domain={[80, 100]} tick={{ fontSize: 11 }} unit="%" />
                       <Tooltip formatter={(v) => [`${v}%`, '']} />
                       <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
-                      <Line
-                        type="monotone"
-                        dataKey="Tahsin Al-Quran"
-                        stroke="#10b981"
-                        strokeWidth={2}
-                        dot={{ r: 3 }}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="Sholat Berjamaah"
-                        stroke="#06b6d4"
-                        strokeWidth={2}
-                        dot={{ r: 3 }}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="Kajian Fiqih"
-                        stroke="#6366f1"
-                        strokeWidth={2}
-                        dot={{ r: 3 }}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="Konseling Rohani"
-                        stroke="#f59e0b"
-                        strokeWidth={2}
-                        dot={{ r: 3 }}
-                      />
+                      {(data?.data || []).map((p, idx) => {
+                        const colors = ['#10b981', '#06b6d4', '#6366f1', '#f59e0b', '#ec4899'];
+                        return (
+                          <Line
+                            key={p.id || p.nama_program}
+                            type="monotone"
+                            dataKey={p.nama_program}
+                            stroke={colors[idx % colors.length]}
+                            strokeWidth={2}
+                            dot={{ r: 3 }}
+                          />
+                        );
+                      })}
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -518,11 +503,17 @@ export function DashboardProgramPage({ isEmbedded = false }) {
                         <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} unit="%" />
                         <Tooltip />
                         <Legend wrapperStyle={{ fontSize: 10, paddingTop: 4 }} />
-                        <Bar dataKey="Tahsin" stackId="a" fill="#10b981" />
-                        <Bar dataKey="Sholat" stackId="a" fill="#06b6d4" />
-                        <Bar dataKey="Fiqih" stackId="a" fill="#6366f1" />
-                        <Bar dataKey="Konseling" stackId="a" fill="#f59e0b" />
-                        <Bar dataKey="PHBI" stackId="a" fill="#ec4899" />
+                        {(data?.data || []).map((p, idx) => {
+                          const colors = ['#10b981', '#06b6d4', '#6366f1', '#f59e0b', '#ec4899'];
+                          return (
+                            <Bar
+                              key={p.id || p.nama_program}
+                              dataKey={p.nama_program}
+                              stackId="a"
+                              fill={colors[idx % colors.length]}
+                            />
+                          );
+                        })}
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -699,10 +690,11 @@ export function DashboardProgramPage({ isEmbedded = false }) {
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-bold">
                       <th className="py-2.5 px-3">Nama &amp; No. Registrasi WBP</th>
-                      <th className="py-2.5 px-2 text-center">Tahsin Quran</th>
-                      <th className="py-2.5 px-2 text-center">Sholat Berjamaah</th>
-                      <th className="py-2.5 px-2 text-center">Kajian Fiqih</th>
-                      <th className="py-2.5 px-2 text-center">Konseling Rohani</th>
+                      {(data?.data || []).map((p) => (
+                        <th key={p.id || p.nama_program} className="py-2.5 px-2 text-center">
+                          {p.nama_program.length > 22 ? p.nama_program.slice(0, 20) + '...' : p.nama_program}
+                        </th>
+                      ))}
                       <th className="py-2.5 px-2 text-center">Total Kepatuhan</th>
                       <th className="py-2.5 px-3 text-right">Predikat</th>
                     </tr>
@@ -716,18 +708,11 @@ export function DashboardProgramPage({ isEmbedded = false }) {
                             {w.no_registrasi}
                           </div>
                         </td>
-                        <td className="py-2.5 px-2 text-center font-mono text-slate-600">
-                          {w.tahsin}
-                        </td>
-                        <td className="py-2.5 px-2 text-center font-mono text-slate-600">
-                          {w.sholat}
-                        </td>
-                        <td className="py-2.5 px-2 text-center font-mono text-slate-600">
-                          {w.fiqih}
-                        </td>
-                        <td className="py-2.5 px-2 text-center font-mono text-slate-600">
-                          {w.konseling}
-                        </td>
+                        {(data?.data || []).map((p) => (
+                          <td key={p.id || p.nama_program} className="py-2.5 px-2 text-center font-mono text-slate-600">
+                            {w[p.nama_program] ?? '-'}
+                          </td>
+                        ))}
                         <td className="py-2.5 px-2 text-center font-mono font-bold text-slate-900">
                           {w.total_kepatuhan}
                         </td>

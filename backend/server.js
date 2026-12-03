@@ -2923,17 +2923,129 @@ app.get('/api/dashboard/program', authenticate, async (req, res, next) => {
       pelaksanaan: Math.round((p.target || 36) * (p.pelaksanaan_pct / 100)),
     }));
 
-    const pelaksanaan_program_line = [];
+    // Ambil data assessments aktual sesuai filter untuk menghitung chart & tabel secara real-time
+    const [rawAssess] = await pool.query(
+      `SELECT a.wbp_id, w.nama AS wbp_nama, w.no_registrasi, a.program_id, p.nama_program, p.bobot,
+        a.pelaksanaan, a.nilai_karakter, a.tanggal
+       FROM assessments a
+       JOIN programs p ON p.id = a.program_id
+       JOIN wbp w ON w.id = a.wbp_id
+       ${aWhere.length ? `WHERE ${aWhere.join(' AND ')}` : ''}
+       ORDER BY a.tanggal ASC`,
+      aParams
+    );
 
-    const distribusi_bobot_vertikal = [];
+    const activeProgNames = enriched.map((p) => p.nama_program);
 
-    // BAGIAN SEKUNDER
-    const pelaksanaan_harian_line = [];
+    // 1. pelaksanaan_program_line (per minggu/bulan aktual)
+    const weekMap = {};
+    for (const a of rawAssess) {
+      const d = new Date(a.tanggal);
+      if (isNaN(d.getTime())) continue;
+      const weekLabel = `Mg ${Math.ceil(d.getDate() / 7)} (${d.toLocaleDateString('id-ID', { month: 'short' })})`;
+      if (!weekMap[weekLabel]) weekMap[weekLabel] = { minggu: weekLabel, _counts: {} };
+      const pName = a.nama_program;
+      if (!weekMap[weekLabel]._counts[pName]) weekMap[weekLabel]._counts[pName] = { ya: 0, total: 0 };
+      weekMap[weekLabel]._counts[pName].total += 1;
+      if (a.pelaksanaan === 'Ya') weekMap[weekLabel]._counts[pName].ya += 1;
+    }
+    const pelaksanaan_program_line = Object.values(weekMap).map((w) => {
+      const row = { minggu: w.minggu };
+      for (const pName of activeProgNames) {
+        const c = w._counts[pName];
+        row[pName] = c && c.total > 0 ? Number(((c.ya / c.total) * 100).toFixed(1)) : 0;
+      }
+      return row;
+    });
 
-    const karakter_harian_line = [];
+    // 2. distribusi_bobot_vertikal (3 bulan dalam triwulan terpilih menggunakan bobot program aktual)
+    const twMonthsLabels = {
+      'TW-I': ['Bulan 1 (Jan)', 'Bulan 2 (Feb)', 'Bulan 3 (Mar)'],
+      'TW-1': ['Bulan 1 (Jan)', 'Bulan 2 (Feb)', 'Bulan 3 (Mar)'],
+      'TW1': ['Bulan 1 (Jan)', 'Bulan 2 (Feb)', 'Bulan 3 (Mar)'],
+      'TW-II': ['Bulan 1 (Apr)', 'Bulan 2 (Mei)', 'Bulan 3 (Jun)'],
+      'TW-2': ['Bulan 1 (Apr)', 'Bulan 2 (Mei)', 'Bulan 3 (Jun)'],
+      'TW2': ['Bulan 1 (Apr)', 'Bulan 2 (Mei)', 'Bulan 3 (Jun)'],
+      'TW-III': ['Bulan 1 (Jul)', 'Bulan 2 (Agu)', 'Bulan 3 (Sep)'],
+      'TW-3': ['Bulan 1 (Jul)', 'Bulan 2 (Agu)', 'Bulan 3 (Sep)'],
+      'TW3': ['Bulan 1 (Jul)', 'Bulan 2 (Agu)', 'Bulan 3 (Sep)'],
+      'TW-IV': ['Bulan 1 (Okt)', 'Bulan 2 (Nov)', 'Bulan 3 (Des)'],
+      'TW-4': ['Bulan 1 (Okt)', 'Bulan 2 (Nov)', 'Bulan 3 (Des)'],
+      'TW4': ['Bulan 1 (Okt)', 'Bulan 2 (Nov)', 'Bulan 3 (Des)'],
+    };
+    const mLabels = twMonthsLabels[String(triwulan || 'TW-IV').toUpperCase().trim()] || twMonthsLabels['TW-IV'];
+    const distribusi_bobot_vertikal = mLabels.map((bulanLabel) => {
+      const row = { bulan: bulanLabel };
+      for (const p of enriched) {
+        row[p.nama_program] = Number(p.bobot || 0);
+      }
+      return row;
+    });
 
-    // BAGIAN TAMBAHAN (Tabel Ranking Predikat Pivot Kepatuhan WBP)
-    const tabel_pivot_kepatuhan = [];
+    // 3 & 4. pelaksanaan_harian_line & karakter_harian_line (Senin - Minggu aktual)
+    const hariNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const orderedHari = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+    const hariStats = {};
+    for (const h of orderedHari) hariStats[h] = { ya: 0, total: 0, karSum: 0, karCnt: 0 };
+    for (const a of rawAssess) {
+      const d = new Date(a.tanggal);
+      if (isNaN(d.getTime())) continue;
+      const hName = hariNames[d.getDay()];
+      if (!hariStats[hName]) continue;
+      hariStats[hName].total += 1;
+      if (a.pelaksanaan === 'Ya') hariStats[hName].ya += 1;
+      const k = Number(a.nilai_karakter);
+      if (Number.isFinite(k) && k >= 1 && k <= 5) {
+        hariStats[hName].karSum += k;
+        hariStats[hName].karCnt += 1;
+      }
+    }
+    const pelaksanaan_harian_line = rawAssess.length
+      ? orderedHari.map((h) => ({
+          hari: h,
+          ya_rate: hariStats[h].total > 0 ? Number(((hariStats[h].ya / hariStats[h].total) * 100).toFixed(1)) : 0,
+          total_sesi: hariStats[h].total,
+        }))
+      : [];
+    const karakter_harian_line = rawAssess.some((a) => Number(a.nilai_karakter) >= 1)
+      ? orderedHari.map((h) => ({
+          hari: h,
+          avg_karakter: hariStats[h].karCnt > 0 ? Number((hariStats[h].karSum / hariStats[h].karCnt).toFixed(2)) : 0,
+        }))
+      : [];
+
+    // 5. tabel_pivot_kepatuhan (aktual per WBP & per program aktif)
+    const wbpPivotMap = {};
+    for (const a of rawAssess) {
+      if (!wbpPivotMap[a.wbp_id]) {
+        wbpPivotMap[a.wbp_id] = { id: a.wbp_id, nama: a.wbp_nama, no_registrasi: a.no_registrasi, progs: {}, ya: 0, total: 0 };
+      }
+      const w = wbpPivotMap[a.wbp_id];
+      w.total += 1;
+      if (a.pelaksanaan === 'Ya') w.ya += 1;
+      if (!w.progs[a.nama_program]) w.progs[a.nama_program] = { ya: 0, total: 0 };
+      w.progs[a.nama_program].total += 1;
+      if (a.pelaksanaan === 'Ya') w.progs[a.nama_program].ya += 1;
+    }
+    const tabel_pivot_kepatuhan = Object.values(wbpPivotMap)
+      .map((w) => {
+        const totalKepatuhan = w.total > 0 ? Number(((w.ya / w.total) * 100).toFixed(1)) : 0;
+        const row = {
+          id: w.id,
+          nama: w.nama,
+          no_registrasi: w.no_registrasi,
+          total_kepatuhan: `${totalKepatuhan}%`,
+          kepatuhan_num: totalKepatuhan,
+          predikat: totalKepatuhan >= 90 ? 'Sangat Patuh' : totalKepatuhan >= 80 ? 'Patuh' : 'Perlu Evaluasi',
+        };
+        for (const pName of activeProgNames) {
+          const pc = w.progs[pName];
+          row[pName] = pc && pc.total > 0 ? `${Math.round((pc.ya / pc.total) * 100)}%` : '-';
+        }
+        return row;
+      })
+      .sort((a, b) => b.kepatuhan_num - a.kepatuhan_num)
+      .slice(0, 15);
 
     return res.json({
       success: true,
