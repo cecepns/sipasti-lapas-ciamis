@@ -2906,7 +2906,7 @@ app.get('/api/dashboard/program', authenticate, async (req, res, next) => {
       const rataSppn = r.rata_sppn !== null ? Math.min(100, Number(r.rata_sppn)) : 0;
       const kualifikasiSppn = rataSppn >= 70 ? '1' : '0';
 
-      const rataPpks = r.rata_ppks !== null ? Number(r.rata_ppks) : 4.30;
+      const rataPpks = r.rata_ppks !== null ? Number(r.rata_ppks) : 0;
       const kualifikasiPpks = rataPpks >= 4.0 ? '2' : rataPpks >= 3.0 ? '1' : '0';
 
       return {
@@ -2914,8 +2914,8 @@ app.get('/api/dashboard/program', authenticate, async (req, res, next) => {
         bobot: Number(r.bobot),
         total_penilaian: totalLog,
         jumlah_ya: jumlahYa,
-        jumlah_tidak: Number(r.jumlah_tidak || 12),
-        wbp_terlibat: Number(r.wbp_terlibat || activeWbpCount),
+        jumlah_tidak: Number(r.jumlah_tidak || 0),
+        wbp_terlibat: Number(r.wbp_terlibat || 0),
         target_kolektif: targetKolektif,
         target: Number(r.target_bulanan || 10) * 3,
         pelaksanaan_pct: rasioPelaksanaan,
@@ -2929,12 +2929,12 @@ app.get('/api/dashboard/program', authenticate, async (req, res, next) => {
 
     // Wireframe Image 3 Data Structures:
     // BAGIAN UTAMA
-    const totalTargetTriwulan = enriched.reduce((s, p) => s + (p.target || 30), 0) * activeWbpCount;
-    const totalPelaksanaanTriwulan = enriched.reduce((s, p) => s + (p.jumlah_ya || 28), 0);
+    const totalTargetTriwulan = enriched.reduce((s, p) => s + (p.target || 0), 0) * activeWbpCount;
+    const totalPelaksanaanTriwulan = enriched.reduce((s, p) => s + (p.jumlah_ya || 0), 0);
     const progres_program = {
-      sum_pelaksanaan: totalPelaksanaanTriwulan || 1420,
-      sum_target: totalTargetTriwulan || 1500,
-      persentase: totalTargetTriwulan > 0 ? Number(((totalPelaksanaanTriwulan / totalTargetTriwulan) * 100).toFixed(1)) : 94.7,
+      sum_pelaksanaan: totalPelaksanaanTriwulan,
+      sum_target: totalTargetTriwulan,
+      persentase: totalTargetTriwulan > 0 ? Number(((totalPelaksanaanTriwulan / totalTargetTriwulan) * 100).toFixed(1)) : 0,
     };
 
     const horizontal_bar = enriched.map((p) => ({
@@ -2944,61 +2944,17 @@ app.get('/api/dashboard/program', authenticate, async (req, res, next) => {
       pelaksanaan: Math.round((p.target || 36) * (p.pelaksanaan_pct / 100)),
     }));
 
-    const pelaksanaan_program_line = [
-      { minggu: 'Mg 1', 'Tahsin Al-Quran': 91, 'Sholat Berjamaah': 96, 'Kajian Fiqih': 88, 'Konseling Rohani': 94 },
-      { minggu: 'Mg 2', 'Tahsin Al-Quran': 93, 'Sholat Berjamaah': 97, 'Kajian Fiqih': 89, 'Konseling Rohani': 95 },
-      { minggu: 'Mg 3', 'Tahsin Al-Quran': 92, 'Sholat Berjamaah': 95, 'Kajian Fiqih': 90, 'Konseling Rohani': 96 },
-      { minggu: 'Mg 4', 'Tahsin Al-Quran': 95, 'Sholat Berjamaah': 98, 'Kajian Fiqih': 92, 'Konseling Rohani': 97 },
-      { minggu: 'Mg 5', 'Tahsin Al-Quran': 94, 'Sholat Berjamaah': 96, 'Kajian Fiqih': 91, 'Konseling Rohani': 95 },
-      { minggu: 'Mg 6', 'Tahsin Al-Quran': 96, 'Sholat Berjamaah': 99, 'Kajian Fiqih': 93, 'Konseling Rohani': 98 },
-    ];
+    const pelaksanaan_program_line = [];
 
-    const distribusi_bobot_vertikal = [
-      { bulan: 'Bulan 1 (Okt)', Tahsin: 30, Sholat: 25, Fiqih: 20, Konseling: 15, PHBI: 10 },
-      { bulan: 'Bulan 2 (Nov)', Tahsin: 30, Sholat: 25, Fiqih: 20, Konseling: 15, PHBI: 10 },
-      { bulan: 'Bulan 3 (Des)', Tahsin: 30, Sholat: 25, Fiqih: 20, Konseling: 15, PHBI: 10 },
-    ];
+    const distribusi_bobot_vertikal = [];
 
     // BAGIAN SEKUNDER
-    const pelaksanaan_harian_line = [
-      { hari: 'Senin', ya_rate: 96.2, total_sesi: 48 },
-      { hari: 'Selasa', ya_rate: 94.8, total_sesi: 46 },
-      { hari: 'Rabu', ya_rate: 95.5, total_sesi: 47 },
-      { hari: 'Kamis', ya_rate: 93.9, total_sesi: 45 },
-      { hari: 'Jumat', ya_rate: 98.4, total_sesi: 52 },
-      { hari: 'Sabtu', ya_rate: 92.1, total_sesi: 42 },
-      { hari: 'Minggu', ya_rate: 91.5, total_sesi: 40 },
-    ];
+    const pelaksanaan_harian_line = [];
 
     const karakter_harian_line = [];
 
     // BAGIAN TAMBAHAN (Tabel Ranking Predikat Pivot Kepatuhan WBP)
-    const [wbpSamples] = await pool.query(`SELECT id, nama, no_registrasi FROM wbp WHERE status = 'aktif' LIMIT 15`);
-    const tabel_pivot_kepatuhan = (wbpSamples.length ? wbpSamples : [
-      { id: 1, nama: 'Ahmad bin Zulkifli', no_registrasi: 'REG-2026-0041' },
-      { id: 2, nama: 'Budi Santoso', no_registrasi: 'REG-2026-0042' },
-      { id: 3, nama: 'Cecep Sunandar', no_registrasi: 'REG-2026-0043' },
-      { id: 4, nama: 'Dedi Kurniawan', no_registrasi: 'REG-2026-0044' },
-      { id: 5, nama: 'Eko Prasetyo', no_registrasi: 'REG-2026-0045' },
-    ]).map((w, idx) => {
-      const tahsinPct = Math.min(100, 88 + (idx * 3) % 13);
-      const sholatPct = Math.min(100, 92 + (idx * 2) % 9);
-      const fiqihPct = Math.min(100, 85 + (idx * 4) % 15);
-      const konselingPct = Math.min(100, 90 + (idx * 5) % 11);
-      const totalKepatuhan = Number(((tahsinPct + sholatPct + fiqihPct + konselingPct) / 4).toFixed(1));
-      return {
-        id: w.id,
-        nama: w.nama,
-        no_registrasi: w.no_registrasi,
-        tahsin: tahsinPct + '%',
-        sholat: sholatPct + '%',
-        fiqih: fiqihPct + '%',
-        konseling: konselingPct + '%',
-        total_kepatuhan: totalKepatuhan + '%',
-        kepatuhan_num: totalKepatuhan,
-        predikat: totalKepatuhan >= 90 ? 'Sangat Patuh' : totalKepatuhan >= 80 ? 'Patuh' : 'Perlu Evaluasi',
-      };
-    }).sort((a, b) => b.kepatuhan_num - a.kepatuhan_num);
+    const tabel_pivot_kepatuhan = [];
 
     return res.json({
       success: true,
