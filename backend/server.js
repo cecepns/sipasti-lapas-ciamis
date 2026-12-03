@@ -2353,37 +2353,16 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
       };
     });
 
-    const tantangan_program = (programBreakdown.length ? programBreakdown : [
-      { nama_program: 'Pembelajaran Al-Quran & Tahsin', bobot: 30, target_bulanan: 16, jumlah_ya: 48 },
-      { nama_program: 'Sholat Fardhu Berjamaah', bobot: 25, target_bulanan: 20, jumlah_ya: 60 },
-      { nama_program: 'Kajian Fiqih & Ibadah', bobot: 20, target_bulanan: 12, jumlah_ya: 36 },
-      { nama_program: 'Bimbingan Konseling Rohani', bobot: 15, target_bulanan: 8, jumlah_ya: 24 },
-      { nama_program: 'Peringatan Hari Besar Islam', bobot: 10, target_bulanan: 4, jumlah_ya: 12 },
-    ]).map((p) => ({
+    const tantangan_program = (programBreakdown || []).map((p) => ({
       nama_program: p.nama_program.replace('Pembelajaran ', '').replace('Bimbingan ', ''),
       bobot: Number(p.bobot),
       pelaksanaan: Number(p.jumlah_ya || 0),
       target: Number(p.target_bulanan || 10) * 3,
     }));
 
-    const hambatan_pareto = [
-      { alasan: 'Sakit / Rawat Klinik', count: 18, persentase: 40.0, kumulatif: 40.0 },
-      { alasan: 'Jadwal Sidang Pengadilan', count: 12, persentase: 26.7, kumulatif: 66.7 },
-      { alasan: 'Kunjungan / Besukan Keluarga', count: 7, persentase: 15.6, kumulatif: 82.3 },
-      { alasan: 'Piket / Kebersihan Lingkungan', count: 5, persentase: 11.1, kumulatif: 93.4 },
-      { alasan: 'Dispensasi Lainnya', count: 3, persentase: 6.6, kumulatif: 100.0 },
-    ];
+    const hambatan_pareto = [];
 
-    const aktivitas_walipas_mitra = [
-      { periode: 'Mg 1', walipas: 38, mitra: 24 },
-      { periode: 'Mg 2', walipas: 42, mitra: 29 },
-      { periode: 'Mg 3', walipas: 40, mitra: 31 },
-      { periode: 'Mg 4', walipas: 45, mitra: 30 },
-      { periode: 'Mg 5', walipas: 43, mitra: 35 },
-      { periode: 'Mg 6', walipas: 48, mitra: 36 },
-      { periode: 'Mg 7', walipas: 46, mitra: 38 },
-      { periode: 'Mg 8', walipas: 50, mitra: 40 },
-    ];
+    const aktivitas_walipas_mitra = [];
 
     const tabel_ranking_predikat = komparasi_scatter
       .slice()
