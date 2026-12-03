@@ -121,31 +121,14 @@ export function DashboardProgramPage({ isEmbedded = false }) {
   };
 
   const bu = data?.bagian_utama || {
-    pelaksanaan_program_line: [
-      { minggu: 'Mg 1', 'Tahsin Al-Quran': 91, 'Sholat Berjamaah': 96, 'Kajian Fiqih': 88, 'Konseling Rohani': 94 },
-      { minggu: 'Mg 2', 'Tahsin Al-Quran': 93, 'Sholat Berjamaah': 97, 'Kajian Fiqih': 89, 'Konseling Rohani': 95 },
-      { minggu: 'Mg 3', 'Tahsin Al-Quran': 92, 'Sholat Berjamaah': 95, 'Kajian Fiqih': 90, 'Konseling Rohani': 96 },
-      { minggu: 'Mg 4', 'Tahsin Al-Quran': 95, 'Sholat Berjamaah': 98, 'Kajian Fiqih': 92, 'Konseling Rohani': 97 },
-      { minggu: 'Mg 5', 'Tahsin Al-Quran': 94, 'Sholat Berjamaah': 96, 'Kajian Fiqih': 91, 'Konseling Rohani': 95 },
-      { minggu: 'Mg 6', 'Tahsin Al-Quran': 96, 'Sholat Berjamaah': 99, 'Kajian Fiqih': 93, 'Konseling Rohani': 98 },
-    ],
+    pelaksanaan_program_line: [],
     progres_program: {
-      sum_pelaksanaan: 1420,
-      sum_target: 1500,
-      persentase: 94.7,
+      sum_pelaksanaan: 0,
+      sum_target: 0,
+      persentase: 0,
     },
-    horizontal_bar: [
-      { program: 'Tahsin Al-Quran', full_name: 'Pembelajaran Al-Quran & Tahsin', target: 36, pelaksanaan: 34 },
-      { program: 'Sholat Berjamaah', full_name: 'Sholat Fardhu Berjamaah', target: 48, pelaksanaan: 46 },
-      { program: 'Kajian Fiqih', full_name: 'Kajian Fiqih & Ibadah', target: 24, pelaksanaan: 23 },
-      { program: 'Konseling Rohani', full_name: 'Bimbingan Konseling Rohani', target: 18, pelaksanaan: 18 },
-      { program: 'PHBI', full_name: 'Peringatan Hari Besar Islam', target: 6, pelaksanaan: 6 },
-    ],
-    distribusi_bobot_vertikal: [
-      { bulan: 'Bulan 1 (Okt)', Tahsin: 30, Sholat: 25, Fiqih: 20, Konseling: 15, PHBI: 10 },
-      { bulan: 'Bulan 2 (Nov)', Tahsin: 30, Sholat: 25, Fiqih: 20, Konseling: 15, PHBI: 10 },
-      { bulan: 'Bulan 3 (Des)', Tahsin: 30, Sholat: 25, Fiqih: 20, Konseling: 15, PHBI: 10 },
-    ],
+    horizontal_bar: [],
+    distribusi_bobot_vertikal: [],
   };
 
   const bs = data?.bagian_sekunder || {
