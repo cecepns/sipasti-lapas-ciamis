@@ -467,7 +467,7 @@ app.get('/api/public/summary', async (req, res, next) => {
 
     const rataSppn = Number(assessStats.rata_sppn || 0);
     const rataPpks5 = Number(assessStats.rata_ppks_5 || (assessStats.rata_ppks_100 ? (Number(assessStats.rata_ppks_100) / 20).toFixed(2) : 0));
-    const rataPpks100 = Number(assessStats.rata_ppks_100 || 77.33);
+    const rataPpks100 = Number(assessStats.rata_ppks_100 || 0);
 
     // Hitung perbandingan hari berjalan TW-IV (1 Okt - 19 Nov, 50 hari) vs TW-III (1 Jul - 19 Agu, 50 hari) (REV0004)
     const [[q4Elapsed]] = await pool.query(
@@ -2235,7 +2235,7 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
     const tingkatPelaksanaan = totalP > 0 ? Number(((totalYa / totalP) * 100).toFixed(1)) : 0;
     const rataSppn = Number(kpi.rata_sppn || 0);
     const rataPpks5 = Number(kpi.karakter_ppks || (kpi.rata_ppks ? (Number(kpi.rata_ppks) / 20).toFixed(2) : 0));
-    const rataPpks100 = Number(kpi.rata_ppks || 77.33);
+    const rataPpks100 = Number(kpi.rata_ppks || 0);
 
     const section0_system = {
       wbp_aktif: Number(wbpKpi.wbp_aktif || 120),
@@ -2970,15 +2970,7 @@ app.get('/api/dashboard/program', authenticate, async (req, res, next) => {
       { hari: 'Minggu', ya_rate: 91.5, total_sesi: 40 },
     ];
 
-    const karakter_harian_line = [
-      { hari: 'Senin', avg_karakter: 4.28 },
-      { hari: 'Selasa', avg_karakter: 4.31 },
-      { hari: 'Rabu', avg_karakter: 4.35 },
-      { hari: 'Kamis', avg_karakter: 4.30 },
-      { hari: 'Jumat', avg_karakter: 4.45 },
-      { hari: 'Sabtu', avg_karakter: 4.25 },
-      { hari: 'Minggu', avg_karakter: 4.22 },
-    ];
+    const karakter_harian_line = [];
 
     // BAGIAN TAMBAHAN (Tabel Ranking Predikat Pivot Kepatuhan WBP)
     const [wbpSamples] = await pool.query(`SELECT id, nama, no_registrasi FROM wbp WHERE status = 'aktif' LIMIT 15`);
