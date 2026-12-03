@@ -689,14 +689,14 @@ export function DashboardProgramPage({ isEmbedded = false }) {
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-bold">
-                      <th className="py-2.5 px-3">Nama &amp; No. Registrasi WBP</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Nama &amp; No. Registrasi WBP</th>
                       {(data?.data || []).map((p) => (
-                        <th key={p.id || p.nama_program} className="py-2.5 px-2 text-center">
-                          {p.nama_program.length > 22 ? p.nama_program.slice(0, 20) + '...' : p.nama_program}
+                        <th key={p.id || p.nama_program} className="py-2.5 px-3 text-center whitespace-nowrap">
+                          {p.nama_program}
                         </th>
                       ))}
-                      <th className="py-2.5 px-2 text-center">Total Kepatuhan</th>
-                      <th className="py-2.5 px-3 text-right">Predikat</th>
+                      <th className="py-2.5 px-3 text-center whitespace-nowrap">Total Kepatuhan</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">Predikat</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
