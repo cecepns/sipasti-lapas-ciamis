@@ -2725,8 +2725,8 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
         { label: 'SPPN WBP', value: sppnVal, fill: '#10b981' },
         {
           label: 'All-WBP (Lapas)',
-          value: evaluated.length
-            ? Number((evaluated.reduce((s, w) => s + Number(w.sppn_skor || 0), 0) / evaluated.length).toFixed(1))
+          value: scored.length
+            ? Number((scored.reduce((s, w) => s + Number(w.sppn_skor || 0), 0) / scored.length).toFixed(1))
             : 0,
           fill: '#64748b',
         },
@@ -2735,8 +2735,8 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
         { label: 'PPKS WBP', value: ppksVal, fill: '#f59e0b' },
         {
           label: 'All-WBP (Lapas)',
-          value: evaluated.length
-            ? Number((evaluated.reduce((s, w) => s + Number(w.ppks_skor || 0), 0) / evaluated.length).toFixed(2))
+          value: scored.length
+            ? Number((scored.reduce((s, w) => s + Number(w.ppks_skor || 0), 0) / scored.length).toFixed(2))
             : 0,
           fill: '#64748b',
         },
