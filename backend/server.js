@@ -2598,7 +2598,7 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
 
       const totalLog = wLogs.length;
       const totalYa = wLogs.filter((a) => a.pelaksanaan === 'Ya').length;
-      const pelaksanaanPct = totalLog > 0 ? Number(((totalYa / totalLog) * 100).toFixed(1)) : 94.5;
+      const pelaksanaanPct = totalLog > 0 ? Number(((totalYa / totalLog) * 100).toFixed(1)) : 0;
 
       return {
         ...w,
@@ -2608,7 +2608,7 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
         sppn_count: ev.sppn.count,
         sppn_ya: ev.sppn.ya,
         sppn_karakter: ev.sppn.avgKarakter,
-        sppn_skor: ev.sppn.avgSkor || 82.5,
+        sppn_skor: ev.sppn.avgSkor || 0,
         sppn_kualifikasi: ev.sppn.kualifikasi,
         sppn_kualifikasi_label: ev.sppn.kualifikasiLabel,
         sppn_memenuhi: ev.sppn.memenuhi,
@@ -2616,7 +2616,7 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
         ppks_count: ev.ppks.count,
         ppks_ya: ev.ppks.ya,
         ppks_karakter: ev.ppks.avgKarakter,
-        ppks_skor: ev.ppks.nilaiPpks || 4.25,
+        ppks_skor: ev.ppks.nilaiPpks || 0,
         ppks_skor_100: ev.ppks.avgSkor,
         ppks_kualifikasi: ev.ppks.kualifikasi,
         ppks_kualifikasi_label: ev.ppks.kualifikasiLabel,
