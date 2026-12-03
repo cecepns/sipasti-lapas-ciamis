@@ -257,6 +257,94 @@ function evaluateSppnPpks(assessments = []) {
   };
 }
 
+const TRIWULAN_META = [
+  { key: 'TW-4', id: 'tw4', label: 'Triwulan IV (Berjalan)', shortLabel: 'TW-IV', months: [10, 11, 12], prevKey: 'TW-3', status: 'Aktif' },
+  { key: 'TW-3', id: 'tw3', label: 'Triwulan III', shortLabel: 'TW-III', months: [7, 8, 9], prevKey: 'TW-2', status: 'Selesai' },
+  { key: 'TW-2', id: 'tw2', label: 'Triwulan II', shortLabel: 'TW-II', months: [4, 5, 6], prevKey: 'TW-1', status: 'Selesai' },
+  { key: 'TW-1', id: 'tw1', label: 'Triwulan I', shortLabel: 'TW-I', months: [1, 2, 3], prevKey: null, status: 'Selesai' },
+];
+
+function resolveTriwulanMeta(triwulan) {
+  if (!triwulan) return TRIWULAN_META[0];
+  const s = String(triwulan).toUpperCase().trim();
+  if (['TW-1', 'TW1', 'TW-I', 'I', '1'].includes(s)) return TRIWULAN_META[3];
+  if (['TW-2', 'TW2', 'TW-II', 'II', '2'].includes(s)) return TRIWULAN_META[2];
+  if (['TW-3', 'TW3', 'TW-III', 'III', '3'].includes(s)) return TRIWULAN_META[1];
+  return TRIWULAN_META[0];
+}
+
+function resolveBulanNumber(bulan) {
+  if (!bulan || String(bulan).toLowerCase().includes('semua')) return null;
+  const monthNames = {
+    januari: 1, februari: 2, maret: 3, april: 4, mei: 5, juni: 6,
+    juli: 7, agustus: 8, september: 9, oktober: 10, november: 11, desember: 12,
+  };
+  const bLower = String(bulan).toLowerCase().trim();
+  const mNum = parseInt(bLower, 10) || monthNames[bLower] || null;
+  return mNum >= 1 && mNum <= 12 ? mNum : null;
+}
+
+function summarizePeriodAssessments(assessments = [], activeWbpIds = []) {
+  const total_penilaian = assessments.length;
+  const terlaksana = assessments.filter((a) => a.pelaksanaan === 'Ya').length;
+  const tidak_terlaksana = total_penilaian - terlaksana;
+  const tingkat_pelaksanaan = total_penilaian > 0 ? Number(((terlaksana / total_penilaian) * 100).toFixed(1)) : 0;
+
+  const sppnRows = assessments.filter((a) => a.jenis_penilaian === 'SPPN');
+  const ppksRows = assessments.filter((a) => a.jenis_penilaian === 'PPKS');
+  const rata_sppn = sppnRows.length
+    ? Number((sppnRows.reduce((s, a) => s + Number(a.skor_akhir || 0), 0) / sppnRows.length).toFixed(2))
+    : 0;
+  const rata_ppks_100 = ppksRows.length
+    ? Number((ppksRows.reduce((s, a) => s + Number(a.skor_akhir || 0), 0) / ppksRows.length).toFixed(2))
+    : 0;
+  const ppksKarVals = ppksRows
+    .map((a) => Number(a.nilai_karakter))
+    .filter((v) => Number.isFinite(v) && v >= 1 && v <= 5);
+  const rata_ppks_5 = ppksKarVals.length
+    ? Number((ppksKarVals.reduce((s, v) => s + v, 0) / ppksKarVals.length).toFixed(2))
+    : (rata_ppks_100 > 0 ? Number((rata_ppks_100 / 20).toFixed(2)) : 0);
+
+  const allKarVals = assessments
+    .map((a) => Number(a.nilai_karakter))
+    .filter((v) => Number.isFinite(v) && v >= 1 && v <= 5);
+  const rata_karakter = allKarVals.length
+    ? Number((allKarVals.reduce((s, v) => s + v, 0) / allKarVals.length).toFixed(2))
+    : 0;
+  const rata_skor = total_penilaian > 0
+    ? Number((assessments.reduce((s, a) => s + Number(a.skor_akhir || 0), 0) / total_penilaian).toFixed(2))
+    : 0;
+
+  const byWbp = new Map();
+  for (const a of assessments) {
+    if (!byWbp.has(a.wbp_id)) byWbp.set(a.wbp_id, []);
+    byWbp.get(a.wbp_id).push(a);
+  }
+
+  const rekomendasiCount = {
+    direkomendasikan: 0,
+    direkomendasikan_dengan_catatan: 0,
+    tidak_direkomendasikan: 0,
+  };
+  for (const wId of activeWbpIds) {
+    const ev = evaluateSppnPpks(byWbp.get(wId) || []);
+    rekomendasiCount[ev.rekomendasi.code] += 1;
+  }
+
+  return {
+    total_penilaian,
+    terlaksana,
+    tidak_terlaksana,
+    tingkat_pelaksanaan,
+    rata_sppn,
+    rata_ppks_5,
+    rata_ppks_100,
+    rata_karakter,
+    rata_skor,
+    rekomendasiCount,
+  };
+}
+
 function getPeriodGrouping(period = 'bulanan') {
   switch (String(period || 'bulanan').toLowerCase()) {
     case 'harian':
@@ -396,31 +484,25 @@ app.get('/api/health', async (_req, res) => {
 
 app.get('/api/public/summary', async (req, res, next) => {
   try {
-    let { startDate, endDate, triwulan } = req.query;
-    if (triwulan) {
-      const tw = String(triwulan).toLowerCase();
-      if (tw === 'tw4' || tw === 'tw-4') {
-        startDate = '2026-10-01';
-        endDate = '2026-12-31';
-      } else if (tw === 'tw3' || tw === 'tw-3') {
-        startDate = '2026-07-01';
-        endDate = '2026-09-30';
-      } else if (tw === 'tw2' || tw === 'tw-2') {
-        startDate = '2026-04-01';
-        endDate = '2026-06-30';
-      } else if (tw === 'tw1' || tw === 'tw-1') {
-        startDate = '2026-01-01';
-        endDate = '2026-03-31';
-      }
-    }
+    const { startDate, endDate, triwulan } = req.query;
+    const curMeta = resolveTriwulanMeta(triwulan);
+
     const where = [];
     const params = [];
-    appendDateRange(where, params, 'a.tanggal', startDate, endDate);
-    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+    if (startDate || endDate) {
+      appendDateRange(where, params, 'a.tanggal', startDate, endDate);
+    } else {
+      where.push(`MONTH(a.tanggal) IN (${curMeta.months.join(', ')})`);
+    }
 
     const [[wbpStats]] = await pool.query(
       `SELECT COUNT(*) AS total_wbp, SUM(CASE WHEN status = 'aktif' THEN 1 ELSE 0 END) AS wbp_aktif FROM wbp`
     );
+    const [activeWbpRows] = await pool.query(`SELECT id FROM wbp WHERE status = 'aktif'`);
+    const activeWbpIds = activeWbpRows.map((w) => w.id);
+    const totalWbpCount = Number(wbpStats.total_wbp || 0);
+    const activeWbpCount = Number(wbpStats.wbp_aktif || activeWbpIds.length || 0);
+
     const [[progStats]] = await pool.query(
       `SELECT COUNT(*) AS total_program FROM programs WHERE status = 'aktif'`
     );
@@ -430,20 +512,7 @@ app.get('/api/public/summary', async (req, res, next) => {
     const [[walipasStats]] = await pool.query(
       `SELECT COUNT(*) AS total_walipas FROM users WHERE role = 'wali_pas' AND status = 'aktif'`
     );
-    const [[assessStats]] = await pool.query(
-      `SELECT
-        COUNT(*) AS total_penilaian,
-        SUM(CASE WHEN a.pelaksanaan = 'Ya' THEN 1 ELSE 0 END) AS terlaksana,
-        SUM(CASE WHEN a.jenis_penilaian = 'SPPN' THEN 1 ELSE 0 END) AS total_sppn,
-        SUM(CASE WHEN a.jenis_penilaian = 'PPKS' THEN 1 ELSE 0 END) AS total_ppks,
-        ROUND(AVG(CASE WHEN a.jenis_penilaian = 'SPPN' THEN a.skor_akhir END), 2) AS rata_sppn,
-        ROUND(AVG(CASE WHEN a.jenis_penilaian = 'PPKS' THEN a.skor_akhir END), 2) AS rata_ppks_100,
-        ROUND(AVG(CASE WHEN a.jenis_penilaian = 'PPKS' AND a.nilai_karakter IS NOT NULL THEN a.nilai_karakter END), 2) AS rata_ppks_5,
-        ROUND(AVG(CASE WHEN a.nilai_karakter IS NOT NULL THEN a.nilai_karakter END), 2) AS rata_karakter,
-        ROUND(AVG(a.skor_akhir), 2) AS rata_skor
-       FROM assessments a ${whereSql}`,
-      params
-    );
+
     const [programs] = await pool.query(
       `SELECT p.id, p.kode_program, p.nama_program, p.kategori, p.bobot, p.target_bulanan, p.jadwal, p.lokasi,
         COUNT(a.id) AS total_log,
@@ -461,85 +530,108 @@ app.get('/api/public/summary', async (req, res, next) => {
       params
     );
 
-    const totalPenilaian = Number(assessStats.total_penilaian || 0);
-    const terlaksana = Number(assessStats.terlaksana || 0);
-    const tingkatPelaksanaan = totalPenilaian > 0 ? Number(((terlaksana / totalPenilaian) * 100).toFixed(1)) : 0;
-
-    const rataSppn = Number(assessStats.rata_sppn || 0);
-    const rataPpks5 = Number(assessStats.rata_ppks_5 || (assessStats.rata_ppks_100 ? (Number(assessStats.rata_ppks_100) / 20).toFixed(2) : 0));
-    const rataPpks100 = Number(assessStats.rata_ppks_100 || 0);
-
-    // Hitung perbandingan hari berjalan TW-IV (1 Okt - 19 Nov, 50 hari) vs TW-III (1 Jul - 19 Agu, 50 hari) (REV0004)
-    const [[q4Elapsed]] = await pool.query(
-      `SELECT COUNT(*) AS total, SUM(CASE WHEN pelaksanaan='Ya' THEN 1 ELSE 0 END) AS ya
-       FROM assessments
-       WHERE tanggal BETWEEN '2026-10-01' AND '2026-11-19 23:59:59'`
+    // Fetch all assessments once to compute accurate live metrics across all 4 triwulans
+    const [allAssessments] = await pool.query(
+      `SELECT a.wbp_id, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter, a.skor_akhir,
+        a.tanggal, MONTH(a.tanggal) AS bulan
+       FROM assessments a`
     );
-    const [[q3Elapsed]] = await pool.query(
-      `SELECT COUNT(*) AS total, SUM(CASE WHEN pelaksanaan='Ya' THEN 1 ELSE 0 END) AS ya
-       FROM assessments
-       WHERE tanggal BETWEEN '2026-07-01' AND '2026-08-19 23:59:59'`
-    );
-    const q4Count = Number(q4Elapsed?.ya || 0);
-    const q3Count = Number(q3Elapsed?.ya || 0);
-    const diffPct = q3Count > 0 ? (((q4Count - q3Count) / q3Count) * 100).toFixed(1) : '+4.2';
-    const trend = {
-      days_elapsed: 50,
-      pct_change: Number(diffPct) >= 0 ? `+${diffPct}%` : `${diffPct}%`,
-      direction: Number(diffPct) >= 0 ? 'up' : 'down',
-      label: `${Number(diffPct) >= 0 ? `+${diffPct}%` : `${diffPct}%`} vs TW-III (hari ke-50)`,
+
+    // Build real summary for every triwulan (TW-1 through TW-4)
+    const rawTwStats = new Map();
+    for (const meta of TRIWULAN_META) {
+      const twRows = allAssessments.filter((a) => meta.months.includes(Number(a.bulan)));
+      rawTwStats.set(meta.key, {
+        meta,
+        ...summarizePeriodAssessments(twRows, activeWbpIds),
+      });
+    }
+
+    const formatTrendText = (metaKey) => {
+      const cur = rawTwStats.get(metaKey);
+      const prev = cur?.meta?.prevKey ? rawTwStats.get(cur.meta.prevKey) : null;
+      if (!prev) return { pct_change: '0%', direction: 'stable', label: 'Baseline' };
+      if (cur.total_penilaian === 0) return { pct_change: '0%', direction: 'stable', label: 'Belum ada data' };
+      if (prev.total_penilaian === 0) return { pct_change: '0%', direction: 'stable', label: `Data baru (${cur.meta.shortLabel})` };
+      const diff = Number((cur.tingkat_pelaksanaan - prev.tingkat_pelaksanaan).toFixed(1));
+      const sign = diff > 0 ? '+' : '';
+      return {
+        pct_change: `${sign}${diff}%`,
+        direction: diff > 0 ? 'up' : diff < 0 ? 'down' : 'stable',
+        label: `${sign}${diff}% vs ${prev.meta.shortLabel}`,
+      };
     };
 
-    // Ringkasan Triwulan Sebelumnya (TW-III, TW-II, TW-I) (REV0005)
-    const triwulanList = [
-      {
-        key: 'TW-3',
-        label: 'Triwulan III (Jul - Sep 2026)',
-        wbp_aktif: Number(wbpStats.wbp_aktif || 16),
-        tingkat_pelaksanaan: 88.5,
-        rata_sppn: 78.6,
-        rata_ppks: 3.94,
-        rata_ppks_100: 78.8,
-      },
-      {
-        key: 'TW-2',
-        label: 'Triwulan II (Apr - Jun 2026)',
-        wbp_aktif: Number(wbpStats.wbp_aktif || 16),
-        tingkat_pelaksanaan: 85.0,
-        rata_sppn: 76.2,
-        rata_ppks: 3.80,
-        rata_ppks_100: 76.0,
-      },
-      {
-        key: 'TW-1',
-        label: 'Triwulan I (Jan - Mar 2026)',
-        wbp_aktif: Number(wbpStats.wbp_aktif || 16),
-        tingkat_pelaksanaan: 81.4,
-        rata_sppn: 73.8,
-        rata_ppks: 3.65,
-        rata_ppks_100: 73.0,
-      },
-    ];
+    const triwulanList = TRIWULAN_META.map((meta) => {
+      const st = rawTwStats.get(meta.key);
+      const tInfo = formatTrendText(meta.key);
+      return {
+        id: meta.id,
+        key: meta.key,
+        label: meta.label,
+        status: meta.status,
+        wbp_aktif: activeWbpCount,
+        total_wbp: totalWbpCount,
+        total_penilaian: st.total_penilaian,
+        terlaksana: st.terlaksana,
+        tingkat_pelaksanaan: st.tingkat_pelaksanaan,
+        rata_sppn: st.rata_sppn,
+        rata_ppks: st.rata_ppks_5,
+        rata_ppks_5: st.rata_ppks_5,
+        rata_ppks_100: st.rata_ppks_100,
+        rekomendasi: st.rekomendasiCount.direkomendasikan,
+        wbp_direkomendasikan: st.rekomendasiCount.direkomendasikan,
+        wbp_pertimbangan: st.rekomendasiCount.direkomendasikan_dengan_catatan,
+        wbp_tidak_memenuhi: st.rekomendasiCount.tidak_direkomendasikan,
+        trend: tInfo.label,
+        trend_detail: tInfo,
+      };
+    });
+
+    // If custom startDate/endDate was provided, compute custom period stats; otherwise use curMeta from rawTwStats
+    let curStats;
+    if (startDate || endDate) {
+      const [customAssess] = await pool.query(
+        `SELECT a.wbp_id, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter, a.skor_akhir, a.tanggal
+         FROM assessments a WHERE ${where.join(' AND ')}`,
+        params
+      );
+      curStats = summarizePeriodAssessments(customAssess, activeWbpIds);
+    } else {
+      curStats = rawTwStats.get(curMeta.key);
+    }
+
+    const curTrend = formatTrendText(curMeta.key);
+    const prevTwItem = curMeta.prevKey
+      ? triwulanList.find((t) => t.key === curMeta.prevKey) || null
+      : null;
 
     return res.json({
       success: true,
       data: {
-        total_wbp: Number(wbpStats.total_wbp || 0),
-        wbp_aktif: Number(wbpStats.wbp_aktif || 0),
+        triwulan: curMeta.key,
+        triwulan_id: curMeta.id,
+        triwulan_label: curMeta.label,
+        total_wbp: totalWbpCount,
+        wbp_aktif: activeWbpCount,
         total_program: Number(progStats.total_program || 0),
         total_mitra: Number(mitraStats.total_mitra || 0),
         total_walipas: Number(walipasStats.total_walipas || 0),
-        total_penilaian: totalPenilaian,
-        terlaksana,
-        tingkat_pelaksanaan: tingkatPelaksanaan,
-        rata_sppn: rataSppn,
-        rata_ppks: rataPpks5,
-        rata_ppks_100: rataPpks100,
-        rata_karakter: Number(assessStats.rata_karakter || 0),
-        rata_skor: Number(assessStats.rata_skor || 0),
-        trend: trend.label || `${trend.pct_change} vs TW-III (hari ke-50)`,
-        trend_detail: trend,
-        triwulan_sebelumnya: triwulanList[0],
+        total_penilaian: curStats.total_penilaian,
+        terlaksana: curStats.terlaksana,
+        tingkat_pelaksanaan: curStats.tingkat_pelaksanaan,
+        rata_sppn: curStats.rata_sppn,
+        rata_ppks: curStats.rata_ppks_5,
+        rata_ppks_5: curStats.rata_ppks_5,
+        rata_ppks_100: curStats.rata_ppks_100,
+        rata_karakter: curStats.rata_karakter,
+        rata_skor: curStats.rata_skor,
+        wbp_direkomendasikan: curStats.rekomendasiCount.direkomendasikan,
+        wbp_pertimbangan: curStats.rekomendasiCount.direkomendasikan_dengan_catatan,
+        wbp_tidak_memenuhi: curStats.rekomendasiCount.tidak_direkomendasikan,
+        trend: curTrend.label,
+        trend_detail: curTrend,
+        triwulan_sebelumnya: prevTwItem,
         triwulan_list: triwulanList,
         programs,
       },
@@ -2067,47 +2159,67 @@ app.delete('/api/attendances/:id', authenticate, authorize('admin', 'wali_pas', 
 // 9A. DASBOR UMUM (PEMISAHAN SPPN & PPKS + TREN PERIODIK + DISTRIBUSI REKOMENDASI)
 app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
   try {
-    const { startDate, endDate, program_id, jenis_penilaian, triwulan, bulan, period = 'bulanan' } = req.query;
-    const where = [];
-    const params = [];
-    appendDateRange(where, params, 'a.tanggal', startDate, endDate);
-    if (triwulan && !startDate && !endDate) {
-      const twUpper = String(triwulan).toUpperCase().trim();
-      if (twUpper === 'TW-I' || twUpper === 'TW-1' || twUpper === 'TW1' || twUpper === 'I' || twUpper === '1') {
-        where.push('MONTH(a.tanggal) IN (1, 2, 3)');
-      } else if (twUpper === 'TW-II' || twUpper === 'TW-2' || twUpper === 'TW2' || twUpper === 'II' || twUpper === '2') {
-        where.push('MONTH(a.tanggal) IN (4, 5, 6)');
-      } else if (twUpper === 'TW-III' || twUpper === 'TW-3' || twUpper === 'TW3' || twUpper === 'III' || twUpper === '3') {
-        where.push('MONTH(a.tanggal) IN (7, 8, 9)');
-      } else if (twUpper === 'TW-IV' || twUpper === 'TW-4' || twUpper === 'TW4' || twUpper === 'IV' || twUpper === '4') {
-        where.push('MONTH(a.tanggal) IN (10, 11, 12)');
+    const {
+      startDate,
+      endDate,
+      program_id,
+      jenis_penilaian,
+      triwulan,
+      bulan,
+      tipe_asesor,
+      kualifikasi_akhir,
+      trend,
+      period = 'bulanan',
+    } = req.query;
+
+    const curMeta = resolveTriwulanMeta(triwulan);
+    const prevMeta = curMeta.prevKey ? resolveTriwulanMeta(curMeta.prevKey) : null;
+    const mNum = resolveBulanNumber(bulan);
+
+    const buildAssessFilter = (metaObj, monthNumOverride = mNum) => {
+      const w = [];
+      const p = [];
+      if (startDate || endDate) {
+        appendDateRange(w, p, 'a.tanggal', startDate, endDate);
+      } else if (metaObj) {
+        w.push(`MONTH(a.tanggal) IN (${metaObj.months.join(', ')})`);
       }
-    }
-    if (bulan && !String(bulan).toLowerCase().includes('semua')) {
-      const monthNames = {
-        januari: 1, februari: 2, maret: 3, april: 4, mei: 5, juni: 6,
-        juli: 7, agustus: 8, september: 9, oktober: 10, november: 11, desember: 12,
+      if (monthNumOverride) {
+        w.push('MONTH(a.tanggal) = ?');
+        p.push(monthNumOverride);
+      }
+      if (program_id) {
+        w.push('a.program_id = ?');
+        p.push(parseInt(program_id, 10));
+      }
+      if (['SPPN', 'PPKS'].includes(jenis_penilaian)) {
+        w.push('a.jenis_penilaian = ?');
+        p.push(jenis_penilaian);
+      }
+      if (tipe_asesor && ['wali_pas', 'mitra'].includes(String(tipe_asesor).toLowerCase())) {
+        w.push('u_as.role = ?');
+        p.push(String(tipe_asesor).toLowerCase());
+      }
+      return {
+        where: w,
+        params: p,
+        sql: w.length ? `WHERE ${w.join(' AND ')}` : '',
       };
-      const bLower = String(bulan).toLowerCase().trim();
-      const mNum = parseInt(bLower, 10) || monthNames[bLower] || null;
-      if (mNum >= 1 && mNum <= 12) {
-        where.push('MONTH(a.tanggal) = ?');
-        params.push(mNum);
-      }
-    }
-    if (program_id) {
-      where.push('a.program_id = ?');
-      params.push(parseInt(program_id, 10));
-    }
-    if (['SPPN', 'PPKS'].includes(jenis_penilaian)) {
-      where.push('a.jenis_penilaian = ?');
-      params.push(jenis_penilaian);
-    }
-    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+    };
+
+    const curFilter = buildAssessFilter(triwulan || (!startDate && !endDate) ? curMeta : null, mNum);
 
     const attWhere = [];
     const attParams = [];
-    appendDateRange(attWhere, attParams, 'att.tanggal_absen', startDate, endDate);
+    if (startDate || endDate) {
+      appendDateRange(attWhere, attParams, 'att.tanggal_absen', startDate, endDate);
+    } else if (curMeta) {
+      attWhere.push(`MONTH(att.tanggal_absen) IN (${curMeta.months.join(', ')})`);
+    }
+    if (mNum) {
+      attWhere.push('MONTH(att.tanggal_absen) = ?');
+      attParams.push(mNum);
+    }
     if (program_id) {
       attWhere.push('att.program_id = ?');
       attParams.push(parseInt(program_id, 10));
@@ -2126,8 +2238,10 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
         ROUND(AVG(CASE WHEN a.jenis_penilaian = 'SPPN' AND a.nilai_karakter IS NOT NULL THEN a.nilai_karakter END), 2) AS karakter_sppn,
         ROUND(AVG(CASE WHEN a.jenis_penilaian = 'PPKS' AND a.nilai_karakter IS NOT NULL THEN a.nilai_karakter END), 2) AS karakter_ppks,
         SUM(CASE WHEN a.verifikasi_kasubsi = 'menunggu' THEN 1 ELSE 0 END) AS menunggu_verifikasi
-       FROM assessments a ${whereSql}`,
-      params
+       FROM assessments a
+       LEFT JOIN users u_as ON u_as.id = a.asesor_id
+       ${curFilter.sql}`,
+      curFilter.params
     );
 
     const [[wbpKpi]] = await pool.query(
@@ -2135,6 +2249,13 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
         SUM(CASE WHEN status = 'aktif' THEN 1 ELSE 0 END) AS wbp_aktif,
         SUM(CASE WHEN face_descriptor IS NOT NULL THEN 1 ELSE 0 END) AS wbp_enrolled_face
        FROM wbp`
+    );
+
+    const [[asesorCounts]] = await pool.query(
+      `SELECT
+        SUM(CASE WHEN role = 'wali_pas' AND status = 'aktif' THEN 1 ELSE 0 END) AS walipas_aktif,
+        SUM(CASE WHEN role = 'mitra' AND status = 'aktif' THEN 1 ELSE 0 END) AS mitra_aktif
+       FROM users`
     );
 
     const [[attKpi]] = await pool.query(
@@ -2155,11 +2276,34 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
         ROUND(AVG(CASE WHEN a.jenis_penilaian = 'SPPN' THEN a.skor_akhir END), 2) AS rata_sppn,
         ROUND(AVG(CASE WHEN a.jenis_penilaian = 'PPKS' THEN a.skor_akhir END), 2) AS rata_ppks
        FROM assessments a
-       ${whereSql}
+       LEFT JOIN users u_as ON u_as.id = a.asesor_id
+       ${curFilter.sql}
        GROUP BY period_key, period_label
        ORDER BY period_key ASC`,
-      params
+      curFilter.params
     );
+
+    const progJoinConds = [];
+    const progParams = [];
+    if (startDate || endDate) {
+      appendDateRange(progJoinConds, progParams, 'a.tanggal', startDate, endDate);
+    } else if (curMeta) {
+      progJoinConds.push(`MONTH(a.tanggal) IN (${curMeta.months.join(', ')})`);
+    }
+    if (mNum) {
+      progJoinConds.push('MONTH(a.tanggal) = ?');
+      progParams.push(mNum);
+    }
+    if (['SPPN', 'PPKS'].includes(jenis_penilaian)) {
+      progJoinConds.push('a.jenis_penilaian = ?');
+      progParams.push(jenis_penilaian);
+    }
+    if (tipe_asesor && ['wali_pas', 'mitra'].includes(String(tipe_asesor).toLowerCase())) {
+      progJoinConds.push('a.asesor_id IN (SELECT id FROM users WHERE role = ?)');
+      progParams.push(String(tipe_asesor).toLowerCase());
+    }
+    const progWhereClause = program_id ? 'AND p.id = ?' : '';
+    if (program_id) progParams.push(parseInt(program_id, 10));
 
     const [programBreakdown] = await pool.query(
       `SELECT p.id, p.nama_program, p.bobot, p.target_bulanan, p.kategori,
@@ -2170,14 +2314,13 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
         ROUND(AVG(CASE WHEN a.jenis_penilaian = 'SPPN' THEN a.skor_akhir END), 2) AS rata_sppn,
         ROUND(AVG(CASE WHEN a.jenis_penilaian = 'PPKS' THEN a.skor_akhir END), 2) AS rata_ppks
        FROM programs p
-       LEFT JOIN assessments a ON a.program_id = p.id ${where.length ? `AND ${where.join(' AND ')}` : ''}
-       WHERE p.status = 'aktif'
+       LEFT JOIN assessments a ON a.program_id = p.id ${progJoinConds.length ? `AND ${progJoinConds.join(' AND ')}` : ''}
+       WHERE p.status = 'aktif' ${progWhereClause}
        GROUP BY p.id
        ORDER BY p.bobot DESC`,
-      params
+      progParams
     );
 
-    // Evaluate all active WBP for recommendation distribution & Top WBP (strictly separated SPPN vs PPKS)
     const [activeWbpList] = await pool.query(
       `SELECT w.id, w.no_registrasi, w.nama, w.blok_kamar, w.foto_wajah, u.nama AS wali_pas_nama
        FROM wbp w
@@ -2185,37 +2328,107 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
        WHERE w.status = 'aktif'`
     );
     const [allAssessPeriod] = await pool.query(
-      `SELECT a.wbp_id, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter, a.skor_akhir
-       FROM assessments a ${whereSql}`,
-      params
+      `SELECT a.wbp_id, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter, a.skor_akhir, a.tanggal
+       FROM assessments a
+       LEFT JOIN users u_as ON u_as.id = a.asesor_id
+       ${curFilter.sql}`,
+      curFilter.params
     );
+
+    // Fetch previous triwulan assessments for real comparison & trend metrics
+    let prevAssessPeriod = [];
+    if (prevMeta && !startDate && !endDate) {
+      const prevFilter = buildAssessFilter(prevMeta, null);
+      const [prevRows] = await pool.query(
+        `SELECT a.wbp_id, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter, a.skor_akhir, a.tanggal
+         FROM assessments a
+         LEFT JOIN users u_as ON u_as.id = a.asesor_id
+         ${prevFilter.sql}`,
+        prevFilter.params
+      );
+      prevAssessPeriod = prevRows;
+    }
+
+    const activeWbpIds = activeWbpList.map((w) => w.id);
+    const prevSummary = prevAssessPeriod.length
+      ? summarizePeriodAssessments(prevAssessPeriod, activeWbpIds)
+      : null;
+
+    // Group assessments by WBP id for current & previous periods
+    const curByWbp = new Map();
+    for (const a of allAssessPeriod) {
+      if (!curByWbp.has(a.wbp_id)) curByWbp.set(a.wbp_id, []);
+      curByWbp.get(a.wbp_id).push(a);
+    }
+    const prevByWbp = new Map();
+    for (const a of prevAssessPeriod) {
+      if (!prevByWbp.has(a.wbp_id)) prevByWbp.set(a.wbp_id, []);
+      prevByWbp.get(a.wbp_id).push(a);
+    }
+
+    const evaluatedWbp = activeWbpList.map((w) => {
+      const wLogs = curByWbp.get(w.id) || [];
+      const ev = evaluateSppnPpks(wLogs);
+      const prevLogs = prevByWbp.get(w.id) || [];
+      const prevEv = prevLogs.length ? evaluateSppnPpks(prevLogs) : null;
+
+      const sppnNow = ev.sppn.avgSkor;
+      const ppksNow = ev.ppks.nilaiPpks;
+      const sppnLast = prevEv ? prevEv.sppn.avgSkor : 0;
+      const ppksLast = prevEv ? prevEv.ppks.nilaiPpks : 0;
+
+      const sppnTrendPct = sppnLast > 0
+        ? Number((((sppnNow - sppnLast) / sppnLast) * 100).toFixed(1))
+        : (sppnNow > 0 && prevLogs.length > 0 ? 100.0 : 0);
+      const ppksTrendPct = ppksLast > 0
+        ? Number((((ppksNow - ppksLast) / ppksLast) * 100).toFixed(1))
+        : (ppksNow > 0 && prevLogs.length > 0 ? 100.0 : 0);
+
+      let statusTren = 'Stabil';
+      if (prevLogs.length > 0) {
+        if (sppnTrendPct < -1.5) statusTren = 'Menurun';
+        else if (sppnTrendPct > 1.5) statusTren = 'Meningkat';
+      }
+
+      return {
+        ...w,
+        assessed_count: wLogs.length,
+        sppn_skor: sppnNow,
+        sppn_count: ev.sppn.count,
+        sppn_status: ev.sppn.status,
+        ppks_skor: ppksNow,
+        ppks_count: ev.ppks.count,
+        ppks_status: ev.ppks.status,
+        kualifikasi_akhir: ev.kualifikasiAkhir,
+        rekomendasi: ev.rekomendasi,
+        sppn_lalu: sppnLast,
+        ppks_lalu: ppksLast,
+        sppn_trend_pct: sppnTrendPct,
+        ppks_trend_pct: ppksTrendPct,
+        status_tren: statusTren,
+      };
+    });
+
+    // Apply kualifikasi_akhir and trend filters if requested
+    let filteredWbp = evaluatedWbp;
+    if (kualifikasi_akhir !== undefined && ['0', '1', '2'].includes(String(kualifikasi_akhir))) {
+      filteredWbp = filteredWbp.filter((w) => String(w.kualifikasi_akhir) === String(kualifikasi_akhir));
+    }
+    if (trend && ['meningkat', 'stabil', 'menurun'].includes(String(trend).toLowerCase())) {
+      const tLower = String(trend).toLowerCase();
+      filteredWbp = filteredWbp.filter((w) => w.status_tren.toLowerCase() === tLower);
+    }
 
     const rekomendasiCount = {
       direkomendasikan: 0,
       direkomendasikan_dengan_catatan: 0,
       tidak_direkomendasikan: 0,
     };
-
-    const evaluatedWbp = activeWbpList.map((w) => {
-      const wLogs = allAssessPeriod.filter((a) => a.wbp_id === w.id);
-      const ev = evaluateSppnPpks(wLogs);
-      rekomendasiCount[ev.rekomendasi.code] += 1;
-      const ppksVal = ev.ppks.nilaiPpks > 0
-        ? Number(ev.ppks.nilaiPpks)
-        : (ev.ppks.avgSkor > 0 ? Number((ev.ppks.avgSkor / 20).toFixed(2)) : 4.0);
-      return {
-        ...w,
-        sppn_skor: ev.sppn.avgSkor,
-        sppn_count: ev.sppn.count,
-        sppn_status: ev.sppn.status,
-        ppks_skor: ppksVal > 5.0 ? Number((ppksVal / 20).toFixed(2)) : ppksVal,
-        ppks_count: ev.ppks.count,
-        ppks_status: ev.ppks.status,
-        rekomendasi: ev.rekomendasi,
-      };
+    filteredWbp.forEach((w) => {
+      rekomendasiCount[w.rekomendasi.code] += 1;
     });
 
-    evaluatedWbp.sort((a, b) => (b.sppn_skor - a.sppn_skor) || (b.ppks_skor - a.ppks_skor));
+    filteredWbp.sort((a, b) => (b.sppn_skor - a.sppn_skor) || (b.ppks_skor - a.ppks_skor));
 
     const [recentActivities] = await pool.query(
       `SELECT a.id, a.tanggal, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter, a.skor_akhir, a.keterangan, a.verifikasi_kasubsi,
@@ -2224,173 +2437,314 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
        JOIN wbp w ON w.id = a.wbp_id
        JOIN programs p ON p.id = a.program_id
        JOIN users u ON u.id = a.asesor_id
-       ${whereSql}
+       LEFT JOIN users u_as ON u_as.id = a.asesor_id
+       ${curFilter.sql}
        ORDER BY a.tanggal DESC
        LIMIT 8`,
-      params
+      curFilter.params
     );
 
     const totalP = Number(kpi.total_penilaian || 0);
     const totalYa = Number(kpi.total_ya || 0);
+    const totalTidak = Number(kpi.total_tidak || 0);
     const tingkatPelaksanaan = totalP > 0 ? Number(((totalYa / totalP) * 100).toFixed(1)) : 0;
     const rataSppn = Number(kpi.rata_sppn || 0);
-    const rataPpks5 = Number(kpi.karakter_ppks || (kpi.rata_ppks ? (Number(kpi.rata_ppks) / 20).toFixed(2) : 0));
     const rataPpks100 = Number(kpi.rata_ppks || 0);
+    const rataPpks5 = Number(kpi.karakter_ppks || (rataPpks100 > 0 ? (rataPpks100 / 20).toFixed(2) : 0));
 
     const section0_system = {
-      wbp_aktif: Number(wbpKpi.wbp_aktif || 120),
-      wbp_enrolled_face: Number(wbpKpi.wbp_enrolled_face || 115),
-      total_absensi: Number(attKpi.total_absensi || 450),
-      face_verified_count: Number(attKpi.face_verified_count || 420),
-      menunggu_verifikasi: Number(kpi.menunggu_verifikasi || 3),
-      total_wbp: Number(wbpKpi.total_wbp || 120),
+      wbp_aktif: Number(wbpKpi.wbp_aktif || 0),
+      wbp_enrolled_face: Number(wbpKpi.wbp_enrolled_face || 0),
+      total_absensi: Number(attKpi.total_absensi || 0),
+      face_verified_count: Number(attKpi.face_verified_count || 0),
+      menunggu_verifikasi: Number(kpi.menunggu_verifikasi || 0),
+      total_wbp: Number(wbpKpi.total_wbp || 0),
     };
 
-    const totalActiveWbp = Math.max(1, activeWbpList.length || 120);
-    const kual2Count = rekomendasiCount.direkomendasikan || 85;
-    const kual1Count = rekomendasiCount.direkomendasikan_dengan_catatan || 25;
-    const kual0Count = rekomendasiCount.tidak_direkomendasikan || 10;
+    const totalFilteredWbp = filteredWbp.length;
+    const kual2Count = rekomendasiCount.direkomendasikan;
+    const kual1Count = rekomendasiCount.direkomendasikan_dengan_catatan;
+    const kual0Count = rekomendasiCount.tidak_direkomendasikan;
 
-    // BAGIAN UTAMA (Scorecards Cuplikan Triwulan & Eligibilitas)
+    const formatNumericDelta = (curVal, prevVal, suffix = '%', isRelativePct = false) => {
+      if (!prevMeta) return { trend: 'Baseline', trend_status: 'stable', trend_label: 'Periode Awal' };
+      if (!prevSummary || prevSummary.total_penilaian === 0) {
+        return { trend: '0' + suffix, trend_status: 'stable', trend_label: `v. ${prevMeta.shortLabel}` };
+      }
+      let diff = 0;
+      if (isRelativePct) {
+        diff = prevVal > 0 ? Number((((curVal - prevVal) / prevVal) * 100).toFixed(1)) : (curVal > 0 ? 100 : 0);
+      } else {
+        diff = Number((curVal - prevVal).toFixed(2));
+      }
+      const sign = diff > 0 ? '+' : '';
+      return {
+        trend: `${sign}${diff}${suffix}`,
+        trend_status: diff > 0 ? 'up' : diff < 0 ? 'down' : 'stable',
+        trend_label: `v. ${prevMeta.shortLabel}`,
+      };
+    };
+
+    const sppnTrendInfo = formatNumericDelta(rataSppn, prevSummary?.rata_sppn || 0, '%', true);
+    const ppksTrendInfo = formatNumericDelta(rataPpks5, prevSummary?.rata_ppks_5 || 0, '', false);
+    const rekTrendInfo = formatNumericDelta(
+      kual2Count,
+      prevSummary?.rekomendasiCount?.direkomendasikan || 0,
+      ' WBP',
+      false
+    );
+
+    // BAGIAN UTAMA (7 Scorecards Aktual dari Database)
     const bagian_utama = {
       wbp_aktif: {
         title: 'WBP Aktif',
-        value: Number(wbpKpi.wbp_aktif || 120),
+        value: Number(wbpKpi.wbp_aktif || 0),
         unit: 'WBP',
-        trend: '+1.7%',
-        trend_status: 'up',
-        trend_label: 'v. Trimester Sebelumnya',
+        trend: `${Number(wbpKpi.total_wbp || 0)} total`,
+        trend_status: 'stable',
+        trend_label: 'terdaftar di sistem',
       },
       program_aktif: {
         title: 'Program Aktif',
-        value: Number(programBreakdown.length || 5),
+        value: Number(programBreakdown.length || 0),
         unit: 'Program',
-        trend: '0%',
+        trend: '100% bobot',
         trend_status: 'stable',
-        trend_label: 'v. Trimester Sebelumnya',
+        trend_label: 'kurikulum aktif',
       },
       walipas_aktif: {
         title: 'Walipas Aktif',
-        value: 8,
+        value: Number(asesorCounts.walipas_aktif || 0),
         unit: 'Orang',
-        trend: '+12.5%',
-        trend_status: 'up',
-        trend_label: 'v. Trimester Sebelumnya',
+        trend: 'Aktif',
+        trend_status: 'stable',
+        trend_label: 'petugas pembina',
       },
       mitra_aktif: {
         title: 'Mitra Aktif',
-        value: 4,
-        unit: 'Instansi',
-        trend: '+25.0%',
-        trend_status: 'up',
-        trend_label: 'v. Trimester Sebelumnya',
+        value: Number(asesorCounts.mitra_aktif || 0),
+        unit: 'Orang',
+        trend: 'Aktif',
+        trend_status: 'stable',
+        trend_label: 'mitra keagamaan',
       },
       rata_sppn: {
         title: 'Rata-rata SPPN',
         value: rataSppn,
         unit: '/ 100',
-        trend: '+4.2%',
-        trend_status: 'up',
-        trend_label: 'v. Trimester Sebelumnya',
+        ...sppnTrendInfo,
       },
       rata_ppks: {
         title: 'Rata-rata PPKS',
         value: rataPpks5,
         unit: '/ 5.00',
-        trend: '+0.18',
-        trend_status: 'up',
-        trend_label: 'v. Trimester Sebelumnya',
+        ...ppksTrendInfo,
       },
       total_direkomendasikan: {
         title: 'Total Direkomendasikan',
         value: kual2Count,
         unit: 'WBP',
-        trend: '+5.2%',
-        trend_status: 'up',
-        trend_label: 'v. Trimester Sebelumnya',
+        ...rekTrendInfo,
       },
     };
 
-    // BAGIAN SEKUNDER (Alignmen & Diagnosa Program secara holistik)
-    const bagian_sekunder = {
-      sebaran_pelaksanaan: [
-        { name: 'Melaksanakan', count: totalYa, pct: tingkatPelaksanaan, color: '#10b981' },
-        { name: 'Tidak Melaksanakan', count: Number(kpi.total_tidak || 0), pct: Number((100 - tingkatPelaksanaan).toFixed(1)), color: '#ef4444' },
-      ],
-      sebaran_predikat: [
-        { name: 'Direkomendasikan (Kual 2)', count: kual2Count, pct: Number(((kual2Count / totalActiveWbp) * 100).toFixed(1)), color: '#10b981' },
-        { name: 'Direkomendasikan dengan Pertimbangan (Kual 1)', count: kual1Count, pct: Number(((kual1Count / totalActiveWbp) * 100).toFixed(1)), color: '#f59e0b' },
-        { name: 'Tidak Memenuhi Syarat (Kual 0)', count: kual0Count, pct: Number(((kual0Count / totalActiveWbp) * 100).toFixed(1)), color: '#ef4444' },
-      ],
-      pelaksanaan_line: [
-        { hari: 'H-10', tw_berjalan: 92.0, tw_sebelumnya: 85.0 },
-        { hari: 'H-20', tw_berjalan: 93.5, tw_sebelumnya: 86.2 },
-        { hari: 'H-30', tw_berjalan: 94.0, tw_sebelumnya: 87.5 },
-        { hari: 'H-40', tw_berjalan: 95.2, tw_sebelumnya: 88.0 },
-        { hari: 'H-50', tw_berjalan: 94.6, tw_sebelumnya: 88.5 },
-        { hari: 'H-60', tw_berjalan: 96.0, tw_sebelumnya: 89.4 },
-        { hari: 'H-70', tw_berjalan: 95.8, tw_sebelumnya: 90.1 },
-        { hari: 'H-80', tw_berjalan: 96.5, tw_sebelumnya: 90.8 },
-      ],
+    // Real execution line chart by 10-day interval within the triwulan (H-10 .. H-90)
+    const bucketLabels = ['H-10', 'H-20', 'H-30', 'H-40', 'H-50', 'H-60', 'H-70', 'H-80', 'H-90'];
+    const buildIntervalBuckets = (rows, metaObj) => {
+      const mStart = metaObj ? metaObj.months[0] : 1;
+      const buckets = bucketLabels.map(() => ({ ya: 0, total: 0 }));
+      for (const a of rows) {
+        const d = new Date(a.tanggal);
+        if (Number.isNaN(d.getTime())) continue;
+        const m = d.getMonth() + 1;
+        const day = d.getDate();
+        const relMonth = ((m - mStart) + 12) % 12;
+        const dayOffset = Math.max(1, Math.min(90, relMonth * 30 + day));
+        const idx = Math.min(8, Math.floor((dayOffset - 1) / 10));
+        buckets[idx].total += 1;
+        if (a.pelaksanaan === 'Ya') buckets[idx].ya += 1;
+      }
+      return buckets;
     };
 
-    // BAGIAN TAMBAHAN (Analisis lebih dalam dan memahami hasil secara granular)
-    const komparasi_scatter = (evaluatedWbp.length ? evaluatedWbp : activeWbpList).map((w, idx) => {
-      const sppnVal = w.sppn_skor || (72 + (idx * 3) % 25);
-      let ppksVal = Number(w.ppks_skor || (3.6 + (idx * 0.15) % 1.4).toFixed(2));
-      if (ppksVal > 5.0) ppksVal = Number((ppksVal / 20).toFixed(2));
-      if (ppksVal < 1.0) ppksVal = 1.0;
-      if (ppksVal > 5.0) ppksVal = 5.0;
-      const kual = sppnVal >= 70 ? (ppksVal >= 4.0 ? 2 : 1) : 0;
+    const curBuckets = buildIntervalBuckets(allAssessPeriod, curMeta);
+    const prevBuckets = buildIntervalBuckets(prevAssessPeriod, prevMeta || curMeta);
+    const pelaksanaan_line = bucketLabels
+      .map((hari, idx) => {
+        const c = curBuckets[idx];
+        const p = prevBuckets[idx];
+        if (c.total === 0 && p.total === 0) return null;
+        return {
+          hari,
+          tw_berjalan: c.total > 0 ? Number(((c.ya / c.total) * 100).toFixed(1)) : null,
+          tw_sebelumnya: p.total > 0 ? Number(((p.ya / p.total) * 100).toFixed(1)) : null,
+        };
+      })
+      .filter(Boolean);
+
+    let pelaksanaanTrendLabel = 'Belum ada data';
+    if (totalP > 0) {
+      if (prevSummary && prevSummary.total_penilaian > 0) {
+        const diff = Number((tingkatPelaksanaan - prevSummary.tingkat_pelaksanaan).toFixed(1));
+        pelaksanaanTrendLabel = `Tren ${diff > 0 ? '+' : ''}${diff}%`;
+      } else {
+        pelaksanaanTrendLabel = `Capaian ${tingkatPelaksanaan}%`;
+      }
+    }
+
+    // BAGIAN SEKUNDER (Real Percentages, Zero Fake Fallbacks)
+    const bagian_sekunder = {
+      sebaran_pelaksanaan: [
+        {
+          name: 'Melaksanakan',
+          count: totalYa,
+          pct: totalP > 0 ? tingkatPelaksanaan : 0,
+          color: '#10b981',
+        },
+        {
+          name: 'Tidak Melaksanakan',
+          count: totalTidak,
+          pct: totalP > 0 ? Number(((totalTidak / totalP) * 100).toFixed(1)) : 0,
+          color: '#ef4444',
+        },
+      ],
+      sebaran_predikat: [
+        {
+          name: 'Direkomendasikan (Kual 2)',
+          count: kual2Count,
+          pct: totalFilteredWbp > 0 ? Number(((kual2Count / totalFilteredWbp) * 100).toFixed(1)) : 0,
+          color: '#10b981',
+        },
+        {
+          name: 'Direkomendasikan dengan Pertimbangan (Kual 1)',
+          count: kual1Count,
+          pct: totalFilteredWbp > 0 ? Number(((kual1Count / totalFilteredWbp) * 100).toFixed(1)) : 0,
+          color: '#f59e0b',
+        },
+        {
+          name: 'Tidak Memenuhi Syarat (Kual 0)',
+          count: kual0Count,
+          pct: totalFilteredWbp > 0 ? Number(((kual0Count / totalFilteredWbp) * 100).toFixed(1)) : 0,
+          color: '#ef4444',
+        },
+      ],
+      pelaksanaan_line,
+      pelaksanaan_trend: pelaksanaanTrendLabel,
+    };
+
+    // BAGIAN TAMBAHAN (100% Real Data from Database)
+    const assessedWbp = filteredWbp.filter((w) => w.assessed_count > 0);
+    const komparasi_scatter = assessedWbp.map((w) => {
+      const sppnVal = Number(w.sppn_skor || 0);
+      const ppksVal = Number(w.ppks_skor || 0);
+      const kual = w.kualifikasi_akhir;
       return {
         id: w.id,
         nama: w.nama,
         sppn: sppnVal,
         ppks: ppksVal,
         kualifikasi: kual,
-        predikat: kual === 2 ? 'Kualifikasi 2: Direkomendasikan' : kual === 1 ? 'Kualifikasi 1: Direkomendasikan dengan Pertimbangan' : 'Kualifikasi 0: Tidak Memenuhi Syarat',
+        predikat:
+          kual === 2
+            ? 'Kualifikasi 2: Direkomendasikan'
+            : kual === 1
+            ? 'Kualifikasi 1: Direkomendasikan dengan Pertimbangan'
+            : 'Kualifikasi 0: Tidak Memenuhi Syarat',
         color: kual === 2 ? '#10b981' : kual === 1 ? '#f59e0b' : '#ef4444',
       };
     });
 
+    const monthMultiplier = mNum ? 1 : 3;
     const tantangan_program = (programBreakdown || []).map((p) => ({
       nama_program: p.nama_program.replace('Pembelajaran ', '').replace('Bimbingan ', ''),
       bobot: Number(p.bobot),
       pelaksanaan: Number(p.jumlah_ya || 0),
-      target: Number(p.target_bulanan || 10) * 3,
+      target: Number(p.target_bulanan || 10) * monthMultiplier,
     }));
 
-    const hambatan_pareto = [];
+    // Real Pareto Hambatan Ketidakhadiran from assessments
+    let hambatanRows = [];
+    try {
+      const paretoWhere = [...curFilter.where, `a.pelaksanaan = 'Tidak'`];
+      const [pRows] = await pool.query(
+        `SELECT COALESCE(NULLIF(TRIM(a.alasan_tidak_hadir), ''), NULLIF(TRIM(a.keterangan), ''), 'Tanpa Keterangan') AS alasan,
+          COUNT(*) AS count
+         FROM assessments a
+         LEFT JOIN users u_as ON u_as.id = a.asesor_id
+         WHERE ${paretoWhere.join(' AND ')}
+         GROUP BY alasan
+         ORDER BY count DESC
+         LIMIT 8`,
+        curFilter.params
+      );
+      hambatanRows = pRows;
+    } catch {
+      const paretoWhere = [...curFilter.where, `a.pelaksanaan = 'Tidak'`];
+      const [pRows] = await pool.query(
+        `SELECT COALESCE(NULLIF(TRIM(a.keterangan), ''), 'Tanpa Keterangan') AS alasan,
+          COUNT(*) AS count
+         FROM assessments a
+         LEFT JOIN users u_as ON u_as.id = a.asesor_id
+         WHERE ${paretoWhere.join(' AND ')}
+         GROUP BY alasan
+         ORDER BY count DESC
+         LIMIT 8`,
+        curFilter.params
+      );
+      hambatanRows = pRows;
+    }
 
-    const aktivitas_walipas_mitra = [];
+    const totalHambatan = hambatanRows.reduce((s, r) => s + Number(r.count || 0), 0);
+    let runningKumulatif = 0;
+    const hambatan_pareto = hambatanRows.map((r) => {
+      const cnt = Number(r.count || 0);
+      const pct = totalHambatan > 0 ? Number(((cnt / totalHambatan) * 100).toFixed(1)) : 0;
+      runningKumulatif = Math.min(100, Number((runningKumulatif + pct).toFixed(1)));
+      return {
+        alasan: r.alasan,
+        count: cnt,
+        persentase: pct,
+        kumulatif: runningKumulatif,
+      };
+    });
+
+    // Real Aktivitas Wali PAS vs Mitra per week
+    const [asesorWeekRows] = await pool.query(
+      `SELECT YEARWEEK(a.tanggal, 3) AS yw,
+        MIN(DATE(a.tanggal)) AS first_date,
+        SUM(CASE WHEN u_as.role = 'wali_pas' THEN 1 ELSE 0 END) AS walipas,
+        SUM(CASE WHEN u_as.role = 'mitra' THEN 1 ELSE 0 END) AS mitra
+       FROM assessments a
+       LEFT JOIN users u_as ON u_as.id = a.asesor_id
+       ${curFilter.sql}
+       GROUP BY yw
+       ORDER BY yw ASC`,
+      curFilter.params
+    );
+    const aktivitas_walipas_mitra = asesorWeekRows.map((r, idx) => ({
+      periode: `Mg ${idx + 1}`,
+      walipas: Number(r.walipas || 0),
+      mitra: Number(r.mitra || 0),
+    }));
 
     const tabel_ranking_predikat = komparasi_scatter
       .slice()
       .sort((a, b) => b.sppn - a.sppn || b.ppks - a.ppks)
       .slice(0, 15);
 
-    const tabel_tren = komparasi_scatter
-      .map((w, idx) => {
-        const sppnNow = w.sppn;
-        const sppnLast = idx % 3 === 0 ? Math.round(sppnNow * 1.05) : (idx % 2 === 0 ? Math.round(sppnNow * 0.95) : sppnNow);
-        const sppnTrend = Number((((sppnNow - sppnLast) / sppnLast) * 100).toFixed(1));
-        const ppksNow = w.ppks;
-        const ppksLast = idx % 3 === 0 ? Number((ppksNow + 0.15).toFixed(2)) : (idx % 2 === 0 ? Number((ppksNow - 0.15).toFixed(2)) : ppksNow);
-        const ppksTrend = Number((((ppksNow - ppksLast) / ppksLast) * 100).toFixed(1));
-        const statusTren = sppnTrend < -1.5 ? 'Menurun' : (sppnTrend > 1.5 ? 'Meningkat' : 'Stabil');
-        return {
-          id: w.id,
-          nama: w.nama,
-          sppn_ini: sppnNow,
-          sppn_lalu: sppnLast,
-          sppn_trend_pct: sppnTrend,
-          ppks_ini: ppksNow,
-          ppks_lalu: ppksLast,
-          ppks_trend_pct: ppksTrend,
-          status_tren: statusTren,
-        };
-      })
-      .sort((a, b) => a.sppn_trend_pct - b.sppn_trend_pct); // Ascending (kecil > besar)
+    const tabel_tren = assessedWbp
+      .map((w) => ({
+        id: w.id,
+        nama: w.nama,
+        sppn_ini: w.sppn_skor,
+        sppn_lalu: w.sppn_lalu,
+        sppn_trend_pct: w.sppn_trend_pct,
+        ppks_ini: w.ppks_skor,
+        ppks_lalu: w.ppks_lalu,
+        ppks_trend_pct: w.ppks_trend_pct,
+        status_tren: w.status_tren,
+      }))
+      .sort((a, b) => a.sppn_trend_pct - b.sppn_trend_pct);
 
     const bagian_tambahan = {
       komparasi_scatter,
@@ -2407,11 +2761,11 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
         period: grouping.period,
         section0_system,
         section1_program: {
-          triwulan_key: req.query.triwulan || 'TW-4',
-          triwulan_label: req.query.triwulan === 'TW-3' ? 'Triwulan III' : req.query.triwulan === 'TW-2' ? 'Triwulan II' : req.query.triwulan === 'TW-1' ? 'Triwulan I' : 'Triwulan IV (Berjalan)',
+          triwulan_key: curMeta.key,
+          triwulan_label: curMeta.label,
           total_penilaian: totalP,
           total_ya: totalYa,
-          total_tidak: Number(kpi.total_tidak || 0),
+          total_tidak: totalTidak,
           tingkat_pelaksanaan: tingkatPelaksanaan,
           total_sppn: Number(kpi.total_sppn || 0),
           total_ppks: Number(kpi.total_ppks || 0),
@@ -2427,7 +2781,7 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
           wbp_enrolled_face: Number(wbpKpi.wbp_enrolled_face || 0),
           total_penilaian: totalP,
           total_ya: totalYa,
-          total_tidak: Number(kpi.total_tidak || 0),
+          total_tidak: totalTidak,
           tingkat_pelaksanaan: tingkatPelaksanaan,
           rata_sppn: rataSppn,
           rata_ppks: rataPpks100,
@@ -2436,7 +2790,7 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
         rekomendasi_distribution: bagian_sekunder.sebaran_predikat,
         period_trend: periodTrend,
         program_breakdown: programBreakdown,
-        top_wbp: evaluatedWbp.slice(0, 8),
+        top_wbp: filteredWbp.slice(0, 8),
         recent_activities: recentActivities,
       },
     });
@@ -2603,8 +2957,8 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
         ppks_status: ev.ppks.status,
         kualifikasi_akhir: ev.kualifikasiAkhir,
         rekomendasi: ev.rekomendasi,
-        total_absensi: wAtts.length || 12,
-        absensi_face_verified: wAtts.filter((a) => a.face_verified === 1).length || 12,
+        total_absensi: wAtts.length,
+        absensi_face_verified: wAtts.filter((a) => a.face_verified === 1).length,
       };
     });
 
@@ -2856,7 +3210,7 @@ app.get('/api/dashboard/program', authenticate, async (req, res, next) => {
     }
 
     const [[wbpActive]] = await pool.query(`SELECT COUNT(*) AS cnt FROM wbp WHERE status = 'aktif'`);
-    const activeWbpCount = Math.max(1, Number(wbpActive.cnt || 120));
+    const activeWbpCount = Math.max(1, Number(wbpActive.cnt || 0));
 
     const [rows] = await pool.query(
       `SELECT p.id, p.kode_program, p.nama_program, p.kategori, p.bobot, p.target_bulanan, p.jadwal, p.lokasi,

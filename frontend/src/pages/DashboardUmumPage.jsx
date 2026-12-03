@@ -149,92 +149,59 @@ export function DashboardUmumPage({ isEmbedded = false }) {
     }
   };
 
-  // Fallback structures if backend values are null
+  // Zeroed defaults if backend fields are missing (never show hardcoded fake metrics)
   const bu = data?.bagian_utama || {
-    wbp_aktif: { title: 'WBP Aktif', value: 120, unit: 'Warga Binaan', trend: '+1.7%', trend_status: 'up', trend_label: 'v. TW Sebelumnya' },
-    program_aktif: { title: 'Program Aktif', value: 5, unit: 'Program Spiritual', trend: '0%', trend_status: 'stable', trend_label: 'v. TW Sebelumnya' },
-    walipas_aktif: { title: 'Walipas Aktif', value: 8, unit: 'Petugas Asesor', trend: '+12.5%', trend_status: 'up', trend_label: 'v. TW Sebelumnya' },
-    mitra_aktif: { title: 'Mitra Aktif', value: 4, unit: 'Instansi Pembina', trend: '+25.0%', trend_status: 'up', trend_label: 'v. TW Sebelumnya' },
-    rata_sppn: { title: 'Rata-rata SPPN', value: 82.4, unit: 'Skala 0 - 100', trend: '+4.2%', trend_status: 'up', trend_label: 'v. TW Sebelumnya' },
-    rata_ppks: { title: 'Rata-rata PPKS', value: 4.35, unit: 'Skala 1.0 - 5.0', trend: '+0.18', trend_status: 'up', trend_label: 'v. TW Sebelumnya' },
-    total_direkomendasikan: { title: 'Total Direkomendasikan', value: 85, unit: 'WBP Kualifikasi 2', trend: '+5.2%', trend_status: 'up', trend_label: 'v. TW Sebelumnya' },
+    wbp_aktif: { title: 'WBP Aktif', value: 0, unit: 'WBP', trend: '0 total', trend_status: 'stable', trend_label: 'terdaftar di sistem' },
+    program_aktif: { title: 'Program Aktif', value: 0, unit: 'Program', trend: '0%', trend_status: 'stable', trend_label: 'kurikulum aktif' },
+    walipas_aktif: { title: 'Walipas Aktif', value: 0, unit: 'Orang', trend: 'Aktif', trend_status: 'stable', trend_label: 'petugas pembina' },
+    mitra_aktif: { title: 'Mitra Aktif', value: 0, unit: 'Orang', trend: 'Aktif', trend_status: 'stable', trend_label: 'mitra keagamaan' },
+    rata_sppn: { title: 'Rata-rata SPPN', value: 0, unit: '/ 100', trend: '0%', trend_status: 'stable', trend_label: 'v. periode lalu' },
+    rata_ppks: { title: 'Rata-rata PPKS', value: 0, unit: '/ 5.00', trend: '0', trend_status: 'stable', trend_label: 'v. periode lalu' },
+    total_direkomendasikan: { title: 'Total Direkomendasikan', value: 0, unit: 'WBP', trend: '0 WBP', trend_status: 'stable', trend_label: 'v. periode lalu' },
   };
 
   const bs = data?.bagian_sekunder || {
     sebaran_pelaksanaan: [
-      { name: 'Terlaksana (Ya)', count: 360, pct: 94.2, color: '#10b981' },
-      { name: 'Tidak Terlaksana (Absen)', count: 24, pct: 5.8, color: '#ef4444' },
+      { name: 'Melaksanakan', count: 0, pct: 0, color: '#10b981' },
+      { name: 'Tidak Melaksanakan', count: 0, pct: 0, color: '#ef4444' },
     ],
     sebaran_predikat: [
-      { name: 'Direkomendasikan (Kual 2)', count: 85, pct: 70.8, color: '#10b981' },
-      { name: 'Direkomendasikan dengan Pertimbangan (Kual 1)', count: 25, pct: 20.8, color: '#f59e0b' },
-      { name: 'Tidak Memenuhi Syarat (Kual 0)', count: 10, pct: 8.4, color: '#ef4444' },
+      { name: 'Direkomendasikan (Kual 2)', count: 0, pct: 0, color: '#10b981' },
+      { name: 'Direkomendasikan dengan Pertimbangan (Kual 1)', count: 0, pct: 0, color: '#f59e0b' },
+      { name: 'Tidak Memenuhi Syarat (Kual 0)', count: 0, pct: 0, color: '#ef4444' },
     ],
-    pelaksanaan_line: [
-      { hari: 'H-10', tw_berjalan: 92.0, tw_sebelumnya: 85.0 },
-      { hari: 'H-20', tw_berjalan: 93.5, tw_sebelumnya: 86.2 },
-      { hari: 'H-30', tw_berjalan: 94.0, tw_sebelumnya: 87.5 },
-      { hari: 'H-40', tw_berjalan: 95.2, tw_sebelumnya: 88.0 },
-      { hari: 'H-50', tw_berjalan: 94.6, tw_sebelumnya: 88.5 },
-      { hari: 'H-60', tw_berjalan: 96.0, tw_sebelumnya: 89.4 },
-      { hari: 'H-70', tw_berjalan: 95.8, tw_sebelumnya: 90.1 },
-      { hari: 'H-80', tw_berjalan: 96.5, tw_sebelumnya: 90.8 },
-    ],
+    pelaksanaan_line: [],
+    pelaksanaan_trend: 'Belum ada data',
   };
 
   const bt = data?.bagian_tambahan || {
-    komparasi_scatter: [
-      { id: 1, nama: 'Ahmad bin Zulkifli', sppn: 86, ppks: 4.45, kualifikasi: 2, predikat: 'Kualifikasi 2: Direkomendasikan', color: '#10b981' },
-      { id: 2, nama: 'Budi Santoso', sppn: 81, ppks: 4.20, kualifikasi: 2, predikat: 'Kualifikasi 2: Direkomendasikan', color: '#10b981' },
-      { id: 3, nama: 'Cecep Sunandar', sppn: 74, ppks: 3.75, kualifikasi: 1, predikat: 'Kualifikasi 1: Direkomendasikan dengan Pertimbangan', color: '#f59e0b' },
-      { id: 4, nama: 'Dedi Kurniawan', sppn: 66, ppks: 3.60, kualifikasi: 0, predikat: 'Kualifikasi 0: Tidak Memenuhi Syarat', color: '#ef4444' },
-      { id: 5, nama: 'Eko Prasetyo', sppn: 88, ppks: 4.60, kualifikasi: 2, predikat: 'Kualifikasi 2: Direkomendasikan', color: '#10b981' },
-      { id: 6, nama: 'Fajar Nugraha', sppn: 72, ppks: 3.85, kualifikasi: 1, predikat: 'Kualifikasi 1: Direkomendasikan dengan Pertimbangan', color: '#f59e0b' },
-      { id: 7, nama: 'Gunawan Wibowo', sppn: 63, ppks: 3.20, kualifikasi: 0, predikat: 'Kualifikasi 0: Tidak Memenuhi Syarat', color: '#ef4444' },
-      { id: 8, nama: 'Hendra Saputra', sppn: 79, ppks: 4.15, kualifikasi: 2, predikat: 'Kualifikasi 2: Direkomendasikan', color: '#10b981' },
-    ],
-    tantangan_program: [
-      { nama_program: 'Tahsin Quran', bobot: 30, pelaksanaan: 45, target: 48 },
-      { nama_program: 'Sholat Berjamaah', bobot: 25, pelaksanaan: 58, target: 60 },
-      { nama_program: 'Kajian Fiqih', bobot: 20, pelaksanaan: 34, target: 36 },
-      { nama_program: 'Konseling Rohani', bobot: 15, pelaksanaan: 24, target: 24 },
-      { nama_program: 'PHBI', bobot: 10, pelaksanaan: 12, target: 12 },
-    ],
-    hambatan_pareto: [
-      { alasan: 'Sakit / Klinik', count: 18, persentase: 40.0, kumulatif: 40.0 },
-      { alasan: 'Sidang Pengadilan', count: 12, persentase: 26.7, kumulatif: 66.7 },
-      { alasan: 'Kunjungan Besuk', count: 7, persentase: 15.6, kumulatif: 82.3 },
-      { alasan: 'Piket Lingkungan', count: 5, persentase: 11.1, kumulatif: 93.4 },
-      { alasan: 'Dispensasi Khusus', count: 3, persentase: 6.6, kumulatif: 100.0 },
-    ],
-    aktivitas_walipas_mitra: [
-      { periode: 'Mg 1', walipas: 38, mitra: 24 },
-      { periode: 'Mg 2', walipas: 42, mitra: 29 },
-      { periode: 'Mg 3', walipas: 40, mitra: 31 },
-      { periode: 'Mg 4', walipas: 45, mitra: 30 },
-      { periode: 'Mg 5', walipas: 43, mitra: 35 },
-      { periode: 'Mg 6', walipas: 48, mitra: 36 },
-      { periode: 'Mg 7', walipas: 46, mitra: 38 },
-      { periode: 'Mg 8', walipas: 50, mitra: 40 },
-    ],
-    tabel_ranking_predikat: [
-      { id: 1, nama: 'Eko Prasetyo', sppn: 88, ppks: 4.60, kualifikasi: 2, predikat: 'Kualifikasi 2: Direkomendasikan' },
-      { id: 2, nama: 'Ahmad bin Zulkifli', sppn: 86, ppks: 4.45, kualifikasi: 2, predikat: 'Kualifikasi 2: Direkomendasikan' },
-      { id: 3, nama: 'Budi Santoso', sppn: 81, ppks: 4.20, kualifikasi: 2, predikat: 'Kualifikasi 2: Direkomendasikan' },
-      { id: 4, nama: 'Hendra Saputra', sppn: 79, ppks: 4.15, kualifikasi: 2, predikat: 'Kualifikasi 2: Direkomendasikan' },
-      { id: 5, nama: 'Cecep Sunandar', sppn: 74, ppks: 3.75, kualifikasi: 1, predikat: 'Kualifikasi 1: Direkomendasikan dengan Pertimbangan' },
-      { id: 6, nama: 'Fajar Nugraha', sppn: 72, ppks: 3.85, kualifikasi: 1, predikat: 'Kualifikasi 1: Direkomendasikan dengan Pertimbangan' },
-      { id: 7, nama: 'Dedi Kurniawan', sppn: 66, ppks: 3.60, kualifikasi: 0, predikat: 'Kualifikasi 0: Tidak Memenuhi Syarat' },
-      { id: 8, nama: 'Gunawan Wibowo', sppn: 63, ppks: 3.20, kualifikasi: 0, predikat: 'Kualifikasi 0: Tidak Memenuhi Syarat' },
-    ],
-    tabel_tren: [
-      { id: 7, nama: 'Gunawan Wibowo', sppn_ini: 63, sppn_lalu: 70, sppn_trend_pct: -10.0, ppks_ini: 3.20, ppks_lalu: 3.50, ppks_trend_pct: -8.6, status_tren: 'Menurun' },
-      { id: 4, nama: 'Dedi Kurniawan', sppn_ini: 66, sppn_lalu: 71, sppn_trend_pct: -7.0, ppks_ini: 3.60, ppks_lalu: 3.75, ppks_trend_pct: -4.0, status_tren: 'Menurun' },
-      { id: 3, nama: 'Cecep Sunandar', sppn_ini: 74, sppn_lalu: 75, sppn_trend_pct: -1.3, ppks_ini: 3.75, ppks_lalu: 3.72, ppks_trend_pct: 0.8, status_tren: 'Stabil' },
-      { id: 2, nama: 'Budi Santoso', sppn_ini: 81, sppn_lalu: 79, sppn_trend_pct: 2.5, ppks_ini: 4.20, ppks_lalu: 4.10, ppks_trend_pct: 2.4, status_tren: 'Meningkat' },
-      { id: 1, nama: 'Ahmad bin Zulkifli', sppn_ini: 86, sppn_lalu: 82, sppn_trend_pct: 4.9, ppks_ini: 4.45, ppks_lalu: 4.25, ppks_trend_pct: 4.7, status_tren: 'Meningkat' },
-      { id: 5, nama: 'Eko Prasetyo', sppn_ini: 88, sppn_lalu: 83, sppn_trend_pct: 6.0, ppks_ini: 4.60, ppks_lalu: 4.35, ppks_trend_pct: 5.7, status_tren: 'Meningkat' },
-    ],
+    komparasi_scatter: [],
+    tantangan_program: [],
+    hambatan_pareto: [],
+    aktivitas_walipas_mitra: [],
+    tabel_ranking_predikat: [],
+    tabel_tren: [],
+  };
+
+  const totalPelaksanaanChart = (bs.sebaran_pelaksanaan || []).reduce((s, i) => s + Number(i.count || 0), 0);
+  const totalPredikatChart = (bs.sebaran_predikat || []).reduce((s, i) => s + Number(i.count || 0), 0);
+
+  const renderTrendBadge = (item, defaultColorClass = 'text-emerald-700') => {
+    const status = item?.trend_status || 'stable';
+    const text = typeof item?.trend === 'object' ? (item.trend.pct_change || item.trend.label) : item?.trend;
+    const IconComp = status === 'up' ? ArrowUpRight : status === 'down' ? ArrowDownRight : Minus;
+    const colorClass =
+      status === 'up'
+        ? defaultColorClass
+        : status === 'down'
+        ? 'text-rose-600'
+        : 'text-slate-500';
+    return (
+      <>
+        <IconComp className={`h-3.5 w-3.5 shrink-0 ${colorClass}`} />
+        <span className={colorClass}>{text}</span>
+      </>
+    );
   };
 
   return (
@@ -489,9 +456,8 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                   <p className="text-2xl font-black text-slate-900">{formatNumber(bu.wbp_aktif.value)}</p>
                   <span className="text-[11px] text-slate-400 font-medium">{bu.wbp_aktif.unit}</span>
                 </div>
-                <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 pt-2 border-t border-slate-100">
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                  <span>{typeof bu.wbp_aktif.trend === 'object' ? (bu.wbp_aktif.trend.pct_change || bu.wbp_aktif.trend.label) : bu.wbp_aktif.trend}</span>
+                <div className="flex items-center gap-1 text-[11px] font-bold pt-2 border-t border-slate-100">
+                  {renderTrendBadge(bu.wbp_aktif)}
                   <span className="text-[10px] font-normal text-slate-400 truncate">{bu.wbp_aktif.trend_label}</span>
                 </div>
               </div>
@@ -503,9 +469,8 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                   <p className="text-2xl font-black text-slate-900">{formatNumber(bu.program_aktif.value)}</p>
                   <span className="text-[11px] text-slate-400 font-medium">{bu.program_aktif.unit}</span>
                 </div>
-                <div className="flex items-center gap-1 text-[11px] font-bold text-slate-600 pt-2 border-t border-slate-100">
-                  <Minus className="h-3.5 w-3.5 text-slate-400" />
-                  <span>{typeof bu.program_aktif.trend === 'object' ? (bu.program_aktif.trend.pct_change || bu.program_aktif.trend.label) : bu.program_aktif.trend}</span>
+                <div className="flex items-center gap-1 text-[11px] font-bold pt-2 border-t border-slate-100">
+                  {renderTrendBadge(bu.program_aktif)}
                   <span className="text-[10px] font-normal text-slate-400 truncate">{bu.program_aktif.trend_label}</span>
                 </div>
               </div>
@@ -517,9 +482,8 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                   <p className="text-2xl font-black text-slate-900">{formatNumber(bu.walipas_aktif.value)}</p>
                   <span className="text-[11px] text-slate-400 font-medium">{bu.walipas_aktif.unit}</span>
                 </div>
-                <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 pt-2 border-t border-slate-100">
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                  <span>{typeof bu.walipas_aktif.trend === 'object' ? (bu.walipas_aktif.trend.pct_change || bu.walipas_aktif.trend.label) : bu.walipas_aktif.trend}</span>
+                <div className="flex items-center gap-1 text-[11px] font-bold pt-2 border-t border-slate-100">
+                  {renderTrendBadge(bu.walipas_aktif)}
                   <span className="text-[10px] font-normal text-slate-400 truncate">{bu.walipas_aktif.trend_label}</span>
                 </div>
               </div>
@@ -531,9 +495,8 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                   <p className="text-2xl font-black text-slate-900">{formatNumber(bu.mitra_aktif.value)}</p>
                   <span className="text-[11px] text-slate-400 font-medium">orang</span>
                 </div>
-                <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 pt-2 border-t border-slate-100">
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                  <span>{typeof bu.mitra_aktif.trend === 'object' ? (bu.mitra_aktif.trend.pct_change || bu.mitra_aktif.trend.label) : bu.mitra_aktif.trend}</span>
+                <div className="flex items-center gap-1 text-[11px] font-bold pt-2 border-t border-slate-100">
+                  {renderTrendBadge(bu.mitra_aktif)}
                   <span className="text-[10px] font-normal text-slate-400 truncate">{bu.mitra_aktif.trend_label}</span>
                 </div>
               </div>
@@ -545,9 +508,8 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                   <p className="text-2xl font-black text-emerald-800">{bu.rata_sppn.value}</p>
                   <span className="text-[11px] font-bold text-slate-500">{bu.rata_sppn.unit}</span>
                 </div>
-                <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 pt-2 border-t border-emerald-200/60">
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                  <span>{typeof bu.rata_sppn.trend === 'object' ? (bu.rata_sppn.trend.pct_change || bu.rata_sppn.trend.label) : bu.rata_sppn.trend}</span>
+                <div className="flex items-center gap-1 text-[11px] font-bold pt-2 border-t border-emerald-200/60">
+                  {renderTrendBadge(bu.rata_sppn)}
                   <span className="text-[10px] font-normal text-slate-500 truncate">{bu.rata_sppn.trend_label}</span>
                 </div>
               </div>
@@ -559,9 +521,8 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                   <p className="text-2xl font-black text-amber-800">{Number(bu.rata_ppks.value).toFixed(2)}</p>
                   <span className="text-[11px] font-bold text-slate-500">{bu.rata_ppks.unit}</span>
                 </div>
-                <div className="flex items-center gap-1 text-[11px] font-bold text-amber-700 pt-2 border-t border-amber-200/60">
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                  <span>{typeof bu.rata_ppks.trend === 'object' ? (bu.rata_ppks.trend.pct_change || bu.rata_ppks.trend.label) : bu.rata_ppks.trend}</span>
+                <div className="flex items-center gap-1 text-[11px] font-bold pt-2 border-t border-amber-200/60">
+                  {renderTrendBadge(bu.rata_ppks, 'text-amber-700')}
                   <span className="text-[10px] font-normal text-slate-500 truncate">{bu.rata_ppks.trend_label}</span>
                 </div>
               </div>
@@ -574,7 +535,13 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                   <span className="text-[11px] text-emerald-200 font-medium">WBP</span>
                 </div>
                 <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-100 pt-2 border-t border-emerald-600">
-                  <ArrowUpRight className="h-3.5 w-3.5" />
+                  {bu.total_direkomendasikan.trend_status === 'down' ? (
+                    <ArrowDownRight className="h-3.5 w-3.5 shrink-0" />
+                  ) : bu.total_direkomendasikan.trend_status === 'up' ? (
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
+                  ) : (
+                    <Minus className="h-3.5 w-3.5 shrink-0" />
+                  )}
                   <span>{typeof bu.total_direkomendasikan.trend === 'object' ? (bu.total_direkomendasikan.trend.pct_change || bu.total_direkomendasikan.trend.label) : bu.total_direkomendasikan.trend}</span>
                   <span className="text-[10px] font-normal text-emerald-200 truncate">{bu.total_direkomendasikan.trend_label}</span>
                 </div>
@@ -597,26 +564,32 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">Sebaran Pelaksanaan</h3>
                   <p className="text-[11px] text-slate-400">Rasio Hadir vs Tidak Hadir</p>
-                  <div className="h-44 mt-2">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={bs.sebaran_pelaksanaan}
-                          dataKey="count"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={42}
-                          outerRadius={68}
-                          paddingAngle={3}
-                        >
-                          {bs.sebaran_pelaksanaan.map((entry, index) => (
-                            <Cell key={`cell-pel-${index}`} fill={entry.color} />
-                          ))}
-                        </Pie>
-                        <Tooltip />
-                      </PieChart>
-                    </ResponsiveContainer>
+                  <div className="h-44 mt-2 flex items-center justify-center">
+                    {totalPelaksanaanChart > 0 ? (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={bs.sebaran_pelaksanaan}
+                            dataKey="count"
+                            nameKey="name"
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={42}
+                            outerRadius={68}
+                            paddingAngle={3}
+                          >
+                            {bs.sebaran_pelaksanaan.map((entry, index) => (
+                              <Cell key={`cell-pel-${index}`} fill={entry.color} />
+                            ))}
+                          </Pie>
+                          <Tooltip />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <p className="text-xs text-slate-400 text-center px-3">
+                        Belum ada data pelaksanaan pada periode ini
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="space-y-1.5 pt-3 border-t border-slate-100 text-xs">
@@ -626,7 +599,7 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                         <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
                         <span className="truncate">{item.name}</span>
                       </span>
-                      <strong className="text-slate-900 shrink-0">{item.pct}%</strong>
+                      <strong className="text-slate-900 shrink-0">{item.pct}% ({item.count})</strong>
                     </div>
                   ))}
                 </div>
@@ -637,26 +610,32 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">Sebaran Predikat Kualifikasi</h3>
                   <p className="text-[11px] text-slate-400">Direkomendasikan, Direkomendasikan dengan Pertimbangan, Tidak Memenuhi Syarat</p>
-                  <div className="h-44 mt-2">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={bs.sebaran_predikat}
-                          dataKey="count"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={42}
-                          outerRadius={68}
-                          paddingAngle={3}
-                        >
-                          {bs.sebaran_predikat.map((entry, index) => (
-                            <Cell key={`cell-pred-${index}`} fill={entry.color} />
-                          ))}
-                        </Pie>
-                        <Tooltip />
-                      </PieChart>
-                    </ResponsiveContainer>
+                  <div className="h-44 mt-2 flex items-center justify-center">
+                    {totalPredikatChart > 0 ? (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={bs.sebaran_predikat}
+                            dataKey="count"
+                            nameKey="name"
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={42}
+                            outerRadius={68}
+                            paddingAngle={3}
+                          >
+                            {bs.sebaran_predikat.map((entry, index) => (
+                              <Cell key={`cell-pred-${index}`} fill={entry.color} />
+                            ))}
+                          </Pie>
+                          <Tooltip />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <p className="text-xs text-slate-400 text-center px-3">
+                        Belum ada WBP terdata pada filter ini
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="space-y-1.5 pt-3 border-t border-slate-100 text-xs">
@@ -680,36 +659,44 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                     <p className="text-[11px] text-slate-400">Rata-rata pelaksanaan TW Berjalan vs TW Sebelumnya</p>
                   </div>
                   <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-                    Tren +4.2%
+                    {bs.pelaksanaan_trend || 'Belum ada data'}
                   </span>
                 </div>
-                <div className="h-56">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={bs.pelaksanaan_line}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                      <XAxis dataKey="hari" tick={{ fontSize: 10, fontWeight: 600 }} />
-                      <YAxis domain={[80, 100]} tick={{ fontSize: 10 }} />
-                      <Tooltip />
-                      <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Line
-                        type="monotone"
-                        dataKey="tw_berjalan"
-                        name="TW Berjalan (%)"
-                        stroke="#059669"
-                        strokeWidth={2.5}
-                        dot={{ r: 3 }}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="tw_sebelumnya"
-                        name="TW Sebelumnya (%)"
-                        stroke="#94a3b8"
-                        strokeWidth={2}
-                        strokeDasharray="4 4"
-                        dot={{ r: 2 }}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
+                <div className="h-56 flex items-center justify-center">
+                  {(bs.pelaksanaan_line || []).length > 0 ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={bs.pelaksanaan_line}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                        <XAxis dataKey="hari" tick={{ fontSize: 10, fontWeight: 600 }} />
+                        <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} unit="%" />
+                        <Tooltip />
+                        <Legend wrapperStyle={{ fontSize: 11 }} />
+                        <Line
+                          type="monotone"
+                          dataKey="tw_berjalan"
+                          name="TW Berjalan (%)"
+                          stroke="#059669"
+                          strokeWidth={2.5}
+                          dot={{ r: 3 }}
+                          connectNulls
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="tw_sebelumnya"
+                          name="TW Sebelumnya (%)"
+                          stroke="#94a3b8"
+                          strokeWidth={2}
+                          strokeDasharray="4 4"
+                          dot={{ r: 2 }}
+                          connectNulls
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <p className="text-xs text-slate-400 text-center px-4">
+                      Belum ada riwayat pelaksanaan harian pada periode ini
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -748,64 +735,70 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                   </div>
                 </div>
 
-                <div className="h-64">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <ScatterChart margin={{ top: 10, right: 20, bottom: 20, left: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                      <XAxis
-                        type="number"
-                        dataKey="sppn"
-                        name="Nilai SPPN"
-                        domain={[50, 100]}
-                        unit=""
-                        tick={{ fontSize: 10 }}
-                        label={{ value: 'Nilai SPPN (0 - 100)', position: 'insideBottom', offset: -10, fontSize: 11, fontWeight: 600 }}
-                      />
-                      <YAxis
-                        type="number"
-                        dataKey="ppks"
-                        name="Nilai PPKS"
-                        domain={[1.0, 5.0]}
-                        ticks={[1.0, 2.0, 3.0, 4.0, 5.0]}
-                        unit=""
-                        tick={{ fontSize: 10 }}
-                        label={{ value: 'Nilai PPKS (1 - 5)', angle: -90, position: 'insideLeft', fontSize: 11, fontWeight: 600 }}
-                      />
-                      <ZAxis range={[60, 60]} />
-                      <Tooltip
-                        cursor={{ strokeDasharray: '3 3' }}
-                        content={({ active, payload }) => {
-                          if (active && payload && payload.length) {
-                            const p = payload[0].payload;
-                            return (
-                              <div className="rounded-xl bg-slate-900 text-white p-2.5 text-xs shadow-lg space-y-1">
-                                <p className="font-bold">{p.nama}</p>
-                                <p className="text-emerald-300">SPPN: {p.sppn}</p>
-                                <p className="text-amber-300">PPKS: {p.ppks}</p>
-                                <p className="text-[10px] text-slate-300">{p.predikat}</p>
-                              </div>
-                            );
-                          }
-                          return null;
-                        }}
-                      />
-                      <ReferenceLine x={70} stroke="#ef4444" strokeDasharray="3 3" label={{ value: 'Ambang SPPN (70)', fontSize: 10, fill: '#ef4444' }} />
-                      <ReferenceLine y={4.0} stroke="#f59e0b" strokeDasharray="3 3" label={{ value: 'Ambang PPKS (4.00)', fontSize: 10, fill: '#f59e0b' }} />
-                      <Scatter
-                        data={(bt.komparasi_scatter || []).map((entry) => {
-                          let pVal = Number(entry.ppks);
-                          if (pVal > 5.0) pVal = Number((pVal / 20).toFixed(2));
-                          if (pVal < 1.0) pVal = 1.0;
-                          if (pVal > 5.0) pVal = 5.0;
-                          return { ...entry, ppks: pVal };
-                        })}
-                      >
-                        {(bt.komparasi_scatter || []).map((entry, index) => (
-                          <Cell key={`cell-scatter-${index}`} fill={entry.color} />
-                        ))}
-                      </Scatter>
-                    </ScatterChart>
-                  </ResponsiveContainer>
+                <div className="h-64 flex items-center justify-center">
+                  {(bt.komparasi_scatter || []).length > 0 ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <ScatterChart margin={{ top: 10, right: 20, bottom: 20, left: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                        <XAxis
+                          type="number"
+                          dataKey="sppn"
+                          name="Nilai SPPN"
+                          domain={[0, 100]}
+                          unit=""
+                          tick={{ fontSize: 10 }}
+                          label={{ value: 'Nilai SPPN (0 - 100)', position: 'insideBottom', offset: -10, fontSize: 11, fontWeight: 600 }}
+                        />
+                        <YAxis
+                          type="number"
+                          dataKey="ppks"
+                          name="Nilai PPKS"
+                          domain={[0, 5.0]}
+                          ticks={[0, 1.0, 2.0, 3.0, 4.0, 5.0]}
+                          unit=""
+                          tick={{ fontSize: 10 }}
+                          label={{ value: 'Nilai PPKS (0 - 5)', angle: -90, position: 'insideLeft', fontSize: 11, fontWeight: 600 }}
+                        />
+                        <ZAxis range={[60, 60]} />
+                        <Tooltip
+                          cursor={{ strokeDasharray: '3 3' }}
+                          content={({ active, payload }) => {
+                            if (active && payload && payload.length) {
+                              const p = payload[0].payload;
+                              return (
+                                <div className="rounded-xl bg-slate-900 text-white p-2.5 text-xs shadow-lg space-y-1">
+                                  <p className="font-bold">{p.nama}</p>
+                                  <p className="text-emerald-300">SPPN: {p.sppn}</p>
+                                  <p className="text-amber-300">PPKS: {p.ppks}</p>
+                                  <p className="text-[10px] text-slate-300">{p.predikat}</p>
+                                </div>
+                              );
+                            }
+                            return null;
+                          }}
+                        />
+                        <ReferenceLine x={70} stroke="#ef4444" strokeDasharray="3 3" label={{ value: 'Ambang SPPN (70)', fontSize: 10, fill: '#ef4444' }} />
+                        <ReferenceLine y={4.0} stroke="#f59e0b" strokeDasharray="3 3" label={{ value: 'Ambang PPKS (4.00)', fontSize: 10, fill: '#f59e0b' }} />
+                        <Scatter
+                          data={(bt.komparasi_scatter || []).map((entry) => {
+                            let pVal = Number(entry.ppks || 0);
+                            if (pVal > 5.0) pVal = Number((pVal / 20).toFixed(2));
+                            if (pVal < 0) pVal = 0;
+                            if (pVal > 5.0) pVal = 5.0;
+                            return { ...entry, ppks: pVal };
+                          })}
+                        >
+                          {(bt.komparasi_scatter || []).map((entry, index) => (
+                            <Cell key={`cell-scatter-${index}`} fill={entry.color} />
+                          ))}
+                        </Scatter>
+                      </ScatterChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <p className="text-xs text-slate-400 text-center px-4">
+                      Belum ada data penilaian WBP untuk kuadran SPPN vs PPKS pada periode ini
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -843,19 +836,25 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                   </div>
                   <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">Pareto 80/20</span>
                 </div>
-                <div className="h-60">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={bt.hambatan_pareto}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                      <XAxis dataKey="alasan" tick={{ fontSize: 9 }} />
-                      <YAxis yAxisId="left" tick={{ fontSize: 10 }} label={{ value: 'Kasus', angle: -90, position: 'insideLeft', fontSize: 10 }} />
-                      <YAxis yAxisId="right" orientation="right" domain={[0, 100]} tick={{ fontSize: 10 }} unit="%" />
-                      <Tooltip />
-                      <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Bar yAxisId="left" dataKey="count" name="Jumlah Kasus" fill="#f43f5e" radius={[4, 4, 0, 0]} />
-                      <Line yAxisId="right" type="monotone" dataKey="kumulatif" name="Kumulatif %" stroke="#0f172a" strokeWidth={2} dot={{ r: 3 }} />
-                    </ComposedChart>
-                  </ResponsiveContainer>
+                <div className="h-60 flex items-center justify-center">
+                  {(bt.hambatan_pareto || []).length > 0 ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <ComposedChart data={bt.hambatan_pareto}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                        <XAxis dataKey="alasan" tick={{ fontSize: 9 }} />
+                        <YAxis yAxisId="left" tick={{ fontSize: 10 }} label={{ value: 'Kasus', angle: -90, position: 'insideLeft', fontSize: 10 }} />
+                        <YAxis yAxisId="right" orientation="right" domain={[0, 100]} tick={{ fontSize: 10 }} unit="%" />
+                        <Tooltip />
+                        <Legend wrapperStyle={{ fontSize: 11 }} />
+                        <Bar yAxisId="left" dataKey="count" name="Jumlah Kasus" fill="#f43f5e" radius={[4, 4, 0, 0]} />
+                        <Line yAxisId="right" type="monotone" dataKey="kumulatif" name="Kumulatif %" stroke="#0f172a" strokeWidth={2} dot={{ r: 3 }} />
+                      </ComposedChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <p className="text-xs text-slate-400 text-center px-4">
+                      Tidak ada catatan ketidakhadiran pada periode ini
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -868,18 +867,24 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                   </div>
                   <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Kolaboratif</span>
                 </div>
-                <div className="h-60">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={bt.aktivitas_walipas_mitra}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                      <XAxis dataKey="periode" tick={{ fontSize: 10 }} />
-                      <YAxis tick={{ fontSize: 10 }} />
-                      <Tooltip />
-                      <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Line type="monotone" dataKey="walipas" name="Wali PAS" stroke="#059669" strokeWidth={2.5} dot={{ r: 3 }} />
-                      <Line type="monotone" dataKey="mitra" name="Mitra" stroke="#8b5cf6" strokeWidth={2.5} dot={{ r: 3 }} />
-                    </LineChart>
-                  </ResponsiveContainer>
+                <div className="h-60 flex items-center justify-center">
+                  {(bt.aktivitas_walipas_mitra || []).length > 0 ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={bt.aktivitas_walipas_mitra}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                        <XAxis dataKey="periode" tick={{ fontSize: 10 }} />
+                        <YAxis tick={{ fontSize: 10 }} />
+                        <Tooltip />
+                        <Legend wrapperStyle={{ fontSize: 11 }} />
+                        <Line type="monotone" dataKey="walipas" name="Wali PAS" stroke="#059669" strokeWidth={2.5} dot={{ r: 3 }} />
+                        <Line type="monotone" dataKey="mitra" name="Mitra" stroke="#8b5cf6" strokeWidth={2.5} dot={{ r: 3 }} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <p className="text-xs text-slate-400 text-center px-4">
+                      Belum ada aktivitas input penilaian Wali PAS / Mitra pada periode ini
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -907,26 +912,34 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {bt.tabel_ranking_predikat.map((w, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
-                            <td className="py-2 px-3 font-semibold text-slate-800">{w.nama}</td>
-                            <td className="py-2 px-2 text-center font-bold text-emerald-700">{w.sppn}</td>
-                            <td className="py-2 px-2 text-center font-bold text-amber-700">{w.ppks}</td>
-                            <td className="py-2 px-3 text-right">
-                              <span
-                                className={`rounded px-2 py-0.5 text-[10px] font-bold ${
-                                  w.kualifikasi === 2
-                                    ? 'bg-emerald-50 text-emerald-700'
-                                    : w.kualifikasi === 1
-                                    ? 'bg-amber-50 text-amber-700'
-                                    : 'bg-rose-50 text-rose-700'
-                                }`}
-                              >
-                                {w.predikat}
-                              </span>
+                        {(bt.tabel_ranking_predikat || []).length === 0 ? (
+                          <tr>
+                            <td colSpan={4} className="py-6 text-center text-xs text-slate-400">
+                              Belum ada data penilaian pada periode ini
                             </td>
                           </tr>
-                        ))}
+                        ) : (
+                          bt.tabel_ranking_predikat.map((w, idx) => (
+                            <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
+                              <td className="py-2 px-3 font-semibold text-slate-800">{w.nama}</td>
+                              <td className="py-2 px-2 text-center font-bold text-emerald-700">{w.sppn}</td>
+                              <td className="py-2 px-2 text-center font-bold text-amber-700">{w.ppks}</td>
+                              <td className="py-2 px-3 text-right">
+                                <span
+                                  className={`rounded px-2 py-0.5 text-[10px] font-bold ${
+                                    w.kualifikasi === 2
+                                      ? 'bg-emerald-50 text-emerald-700'
+                                      : w.kualifikasi === 1
+                                      ? 'bg-amber-50 text-amber-700'
+                                      : 'bg-rose-50 text-rose-700'
+                                  }`}
+                                >
+                                  {w.predikat}
+                                </span>
+                              </td>
+                            </tr>
+                          ))
+                        )}
                       </tbody>
                     </table>
                   </div>
@@ -954,32 +967,40 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {bt.tabel_tren.map((w, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
-                            <td className="py-2 px-3 font-semibold text-slate-800">{w.nama}</td>
-                            <td className="py-2 px-2 text-center font-mono text-slate-600">
-                              {w.sppn_ini} ({w.sppn_lalu})
-                            </td>
-                            <td className="py-2 px-2 text-center font-mono font-bold">
-                              <span className={w.sppn_trend_pct < 0 ? 'text-rose-600' : 'text-emerald-600'}>
-                                {w.sppn_trend_pct > 0 ? `+${w.sppn_trend_pct}%` : `${w.sppn_trend_pct}%`}
-                              </span>
-                            </td>
-                            <td className="py-2 px-3 text-right">
-                              <span
-                                className={`rounded px-2 py-0.5 text-[10px] font-bold ${
-                                  w.status_tren === 'Menurun'
-                                    ? 'bg-rose-50 text-rose-700'
-                                    : w.status_tren === 'Stabil'
-                                    ? 'bg-slate-100 text-slate-700'
-                                    : 'bg-emerald-50 text-emerald-700'
-                                }`}
-                              >
-                                {w.status_tren}
-                              </span>
+                        {(bt.tabel_tren || []).length === 0 ? (
+                          <tr>
+                            <td colSpan={4} className="py-6 text-center text-xs text-slate-400">
+                              Belum ada data pergerakan tren pada periode ini
                             </td>
                           </tr>
-                        ))}
+                        ) : (
+                          bt.tabel_tren.map((w, idx) => (
+                            <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
+                              <td className="py-2 px-3 font-semibold text-slate-800">{w.nama}</td>
+                              <td className="py-2 px-2 text-center font-mono text-slate-600">
+                                {w.sppn_ini} ({w.sppn_lalu})
+                              </td>
+                              <td className="py-2 px-2 text-center font-mono font-bold">
+                                <span className={w.sppn_trend_pct < 0 ? 'text-rose-600' : 'text-emerald-600'}>
+                                  {w.sppn_trend_pct > 0 ? `+${w.sppn_trend_pct}%` : `${w.sppn_trend_pct}%`}
+                                </span>
+                              </td>
+                              <td className="py-2 px-3 text-right">
+                                <span
+                                  className={`rounded px-2 py-0.5 text-[10px] font-bold ${
+                                    w.status_tren === 'Menurun'
+                                      ? 'bg-rose-50 text-rose-700'
+                                      : w.status_tren === 'Stabil'
+                                      ? 'bg-slate-100 text-slate-700'
+                                      : 'bg-emerald-50 text-emerald-700'
+                                  }`}
+                                >
+                                  {w.status_tren}
+                                </span>
+                              </td>
+                            </tr>
+                          ))
+                        )}
                       </tbody>
                     </table>
                   </div>

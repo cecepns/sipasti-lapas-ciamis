@@ -67,64 +67,68 @@ export function LandingPage() {
     };
   }, [selectedTw]);
 
-  const twList = [
-    {
-      id: 'tw4',
-      label: 'Triwulan IV (Berjalan)',
-      wbp_aktif: summary?.wbp_aktif ?? 120,
-      total_wbp: summary?.total_wbp ?? 120,
-      pelaksanaan: summary?.tingkat_pelaksanaan ?? 94.2,
-      terlaksana: summary?.terlaksana ?? 360,
-      total_sesi: summary?.total_penilaian ?? 384,
-      sppn: summary?.rata_sppn ?? 82.4,
-      ppks: summary?.rata_ppks_5 ?? 4.35,
-      trend: '+4.2% vs TW-III (hari ke-50)',
-      status: 'Aktif',
-      rekomendasi: 114,
-    },
-    {
-      id: 'tw3',
-      label: 'Triwulan III',
-      wbp_aktif: 118,
-      total_wbp: 118,
-      pelaksanaan: 90.0,
-      terlaksana: 342,
-      total_sesi: 380,
-      sppn: 78.2,
-      ppks: 4.15,
-      trend: '+3.5% vs TW-II',
-      status: 'Selesai',
-      rekomendasi: 108,
-    },
-    {
-      id: 'tw2',
-      label: 'Triwulan II',
-      wbp_aktif: 115,
-      total_wbp: 115,
-      pelaksanaan: 88.5,
-      terlaksana: 330,
-      total_sesi: 373,
-      sppn: 76.8,
-      ppks: 4.02,
-      trend: '+2.8% vs TW-I',
-      status: 'Selesai',
-      rekomendasi: 102,
-    },
-    {
-      id: 'tw1',
-      label: 'Triwulan I',
-      wbp_aktif: 110,
-      total_wbp: 110,
-      pelaksanaan: 85.0,
-      terlaksana: 306,
-      total_sesi: 360,
-      sppn: 74.5,
-      ppks: 3.95,
-      trend: 'Baseline',
-      status: 'Selesai',
-      rekomendasi: 95,
-    },
+  const DEFAULT_TW_META = [
+    { id: 'tw4', key: 'TW-4', label: 'Triwulan IV (Berjalan)', status: 'Aktif' },
+    { id: 'tw3', key: 'TW-3', label: 'Triwulan III', status: 'Selesai' },
+    { id: 'tw2', key: 'TW-2', label: 'Triwulan II', status: 'Selesai' },
+    { id: 'tw1', key: 'TW-1', label: 'Triwulan I', status: 'Selesai' },
   ];
+
+  const twList = DEFAULT_TW_META.map((meta) => {
+    const fromApi = (summary?.triwulan_list || []).find(
+      (t) => t.id === meta.id || t.key === meta.key
+    );
+    const isCurrentSelected = summary && (summary.triwulan_id === meta.id || selectedTw === meta.id);
+
+    if (fromApi) {
+      return {
+        id: meta.id,
+        label: fromApi.label || meta.label,
+        wbp_aktif: Number(fromApi.wbp_aktif ?? summary?.wbp_aktif ?? 0),
+        total_wbp: Number(fromApi.total_wbp ?? summary?.total_wbp ?? 0),
+        pelaksanaan: Number(fromApi.tingkat_pelaksanaan ?? 0),
+        terlaksana: Number(fromApi.terlaksana ?? 0),
+        total_sesi: Number(fromApi.total_penilaian ?? 0),
+        sppn: Number(fromApi.rata_sppn ?? 0),
+        ppks: Number(fromApi.rata_ppks_5 ?? fromApi.rata_ppks ?? 0),
+        trend: fromApi.trend || 'Belum ada data',
+        status: fromApi.status || meta.status,
+        rekomendasi: Number(fromApi.wbp_direkomendasikan ?? fromApi.rekomendasi ?? 0),
+      };
+    }
+
+    if (isCurrentSelected) {
+      return {
+        id: meta.id,
+        label: summary.triwulan_label || meta.label,
+        wbp_aktif: Number(summary.wbp_aktif ?? 0),
+        total_wbp: Number(summary.total_wbp ?? 0),
+        pelaksanaan: Number(summary.tingkat_pelaksanaan ?? 0),
+        terlaksana: Number(summary.terlaksana ?? 0),
+        total_sesi: Number(summary.total_penilaian ?? 0),
+        sppn: Number(summary.rata_sppn ?? 0),
+        ppks: Number(summary.rata_ppks_5 ?? summary.rata_ppks ?? 0),
+        trend: summary.trend || 'Belum ada data',
+        status: meta.status,
+        rekomendasi: Number(summary.wbp_direkomendasikan ?? 0),
+      };
+    }
+
+    return {
+      id: meta.id,
+      label: meta.label,
+      wbp_aktif: Number(summary?.wbp_aktif ?? 0),
+      total_wbp: Number(summary?.total_wbp ?? 0),
+      pelaksanaan: 0,
+      terlaksana: 0,
+      total_sesi: 0,
+      sppn: 0,
+      ppks: 0,
+      trend: loading ? 'Memuat...' : 'Belum ada data',
+      status: meta.status,
+      rekomendasi: 0,
+    };
+  });
 
   const currentTw = twList.find((t) => t.id === selectedTw) || twList[0];
   const compData = twList.find((t) => t.id === selectedCompTw) || twList[1];
@@ -509,10 +513,10 @@ export function LandingPage() {
               </div>
             </div>
             <p className="mt-3 text-3xl font-extrabold text-slate-900">
-              {loading && selectedTw === 'tw4' && !summary ? '...' : formatNumber(currentTw.wbp_aktif)}
+              {loading && !summary ? '...' : formatNumber(currentTw.wbp_aktif)}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Total terdaftar: {formatNumber(currentTw.total_wbp)} WBP aktif
+              Total terdaftar: {formatNumber(currentTw.total_wbp)} WBP ({formatNumber(currentTw.wbp_aktif)} aktif)
             </p>
           </div>
 
@@ -524,9 +528,9 @@ export function LandingPage() {
                 <CheckCircle2 className="h-5 w-5" />
               </div>
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
+            <div className="mt-3 flex items-baseline gap-2 flex-wrap">
               <p className="text-3xl font-extrabold text-slate-900">
-                {currentTw.pelaksanaan}%
+                {loading && !summary ? '...' : `${currentTw.pelaksanaan}%`}
               </p>
               <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
                 <TrendingUp className="h-3 w-3" />
@@ -546,13 +550,25 @@ export function LandingPage() {
                 <ShieldCheck className="h-5 w-5" />
               </div>
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
+            <div className="mt-3 flex items-baseline gap-2 flex-wrap">
               <p className="text-3xl font-extrabold text-slate-900">
-                {currentTw.sppn}
+                {loading && !summary ? '...' : currentTw.sppn}
               </p>
               <span className="text-xs font-bold text-slate-400">/ 100</span>
-              <span className="rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-1.5 py-0.5">
-                {currentTw.sppn >= 70 ? 'Memenuhi (≥70)' : 'Kurang (<70)'}
+              <span
+                className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-md ${
+                  currentTw.total_sesi === 0
+                    ? 'bg-slate-100 text-slate-600'
+                    : currentTw.sppn >= 70
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-rose-100 text-rose-800'
+                }`}
+              >
+                {currentTw.total_sesi === 0
+                  ? 'Belum Ada Data'
+                  : currentTw.sppn >= 70
+                  ? 'Memenuhi (≥70)'
+                  : 'Kurang (<70)'}
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-500">
@@ -568,13 +584,29 @@ export function LandingPage() {
                 <Award className="h-5 w-5" />
               </div>
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
+            <div className="mt-3 flex items-baseline gap-2 flex-wrap">
               <p className="text-3xl font-extrabold text-slate-900">
-                {currentTw.ppks}
+                {loading && !summary ? '...' : Number(currentTw.ppks || 0).toFixed(2)}
               </p>
               <span className="text-xs font-bold text-slate-400">/ 5.00</span>
-              <span className="rounded-md bg-amber-100 text-amber-800 text-[10px] font-extrabold px-1.5 py-0.5">
-                {currentTw.ppks >= 4.0 ? 'Baik (≥4.00)' : 'Cukup (<4.00)'}
+              <span
+                className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-md ${
+                  currentTw.ppks === 0
+                    ? 'bg-slate-100 text-slate-600'
+                    : currentTw.ppks >= 4.0
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : currentTw.ppks >= 3.0
+                    ? 'bg-amber-100 text-amber-800'
+                    : 'bg-rose-100 text-rose-800'
+                }`}
+              >
+                {currentTw.ppks === 0
+                  ? 'Belum Ada Data'
+                  : currentTw.ppks >= 4.0
+                  ? 'Baik (≥4.00)'
+                  : currentTw.ppks >= 3.0
+                  ? 'Cukup (<4.00)'
+                  : 'Kurang (<3.00)'}
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-500">
@@ -627,10 +659,17 @@ export function LandingPage() {
                 <span className="text-[10px] text-slate-400 font-medium block leading-tight mt-0.5">
                   Total WBP yang memenuhi syarat rekomendasi
                 </span>
-                <p className="text-3xl font-black text-slate-900 mt-2">{compData.rekomendasi} <span className="text-sm font-bold text-slate-500">WBP</span></p>
+                <p className="text-3xl font-black text-slate-900 mt-2">
+                  {formatNumber(compData.rekomendasi)}{' '}
+                  <span className="text-sm font-bold text-slate-500">WBP</span>
+                </p>
               </div>
               <p className="text-[11px] text-emerald-700 font-semibold mt-2 pt-2 border-t border-slate-100">
-                {compData.rekomendasi} dari {compData.wbp_aktif} WBP ({((compData.rekomendasi / compData.wbp_aktif) * 100).toFixed(1)}%)
+                {formatNumber(compData.rekomendasi)} dari {formatNumber(compData.wbp_aktif)} WBP (
+                {compData.wbp_aktif > 0
+                  ? ((compData.rekomendasi / compData.wbp_aktif) * 100).toFixed(1)
+                  : '0.0'}
+                %)
               </p>
             </div>
 
@@ -644,7 +683,7 @@ export function LandingPage() {
                 <p className="text-3xl font-black text-sky-700 mt-2">{compData.pelaksanaan}%</p>
               </div>
               <p className="text-[11px] text-slate-500 font-semibold mt-2 pt-2 border-t border-slate-100">
-                {compData.terlaksana} dari {compData.total_sesi} sesi terpenuhi
+                {formatNumber(compData.terlaksana)} dari {formatNumber(compData.total_sesi)} sesi terpenuhi
               </p>
             </div>
 
@@ -660,8 +699,20 @@ export function LandingPage() {
                   <span className="text-xs text-slate-400 font-bold">/ 100</span>
                 </div>
               </div>
-              <p className="text-[11px] font-bold mt-2 pt-2 border-t border-slate-100 text-emerald-700">
-                {compData.sppn >= 70 ? 'Memenuhi Syarat (≥ 70)' : 'Belum Memenuhi (< 70)'}
+              <p
+                className={`text-[11px] font-bold mt-2 pt-2 border-t border-slate-100 ${
+                  compData.total_sesi === 0
+                    ? 'text-slate-500'
+                    : compData.sppn >= 70
+                    ? 'text-emerald-700'
+                    : 'text-rose-600'
+                }`}
+              >
+                {compData.total_sesi === 0
+                  ? 'Belum ada data penilaian'
+                  : compData.sppn >= 70
+                  ? 'Memenuhi Syarat (≥ 70)'
+                  : 'Belum Memenuhi (< 70)'}
               </p>
             </div>
 
@@ -673,12 +724,30 @@ export function LandingPage() {
                   Rata-rata Indeks Karakter (Standar Mutu ≥ 4.00)
                 </span>
                 <div className="flex items-baseline gap-1.5 mt-2">
-                  <span className="text-3xl font-black text-amber-700">{compData.ppks}</span>
+                  <span className="text-3xl font-black text-amber-700">
+                    {Number(compData.ppks || 0).toFixed(2)}
+                  </span>
                   <span className="text-xs text-slate-400 font-bold">/ 5.00</span>
                 </div>
               </div>
-              <p className="text-[11px] font-bold mt-2 pt-2 border-t border-slate-100 text-amber-700">
-                {compData.ppks >= 4.0 ? 'Kualifikasi Baik (≥ 4.00)' : 'Kualifikasi Cukup (< 4.00)'}
+              <p
+                className={`text-[11px] font-bold mt-2 pt-2 border-t border-slate-100 ${
+                  compData.ppks === 0
+                    ? 'text-slate-500'
+                    : compData.ppks >= 4.0
+                    ? 'text-emerald-700'
+                    : compData.ppks >= 3.0
+                    ? 'text-amber-700'
+                    : 'text-rose-600'
+                }`}
+              >
+                {compData.ppks === 0
+                  ? 'Belum ada data PPKS'
+                  : compData.ppks >= 4.0
+                  ? 'Kualifikasi Baik (≥ 4.00)'
+                  : compData.ppks >= 3.0
+                  ? 'Kualifikasi Cukup (3.00 - 3.99)'
+                  : 'Kualifikasi Kurang (< 3.00)'}
               </p>
             </div>
           </div>

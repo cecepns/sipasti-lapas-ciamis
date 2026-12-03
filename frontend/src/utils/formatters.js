@@ -51,10 +51,10 @@ export const REKOMENDASI_RULES = [
 ];
 
 export const TRIWULAN_OPTIONS = [
-  { key: 'TW-4', id: 'tw4', label: 'Triwulan IV (Berjalan)', sub: 'Okt – Des 2026', startDate: '2026-10-01', endDate: '2026-12-31', months: ['Semua Bulan', 'Oktober', 'November', 'Desember'] },
-  { key: 'TW-3', id: 'tw3', label: 'Triwulan III', sub: 'Jul – Sep 2026', startDate: '2026-07-01', endDate: '2026-09-30', months: ['Semua Bulan', 'Juli', 'Agustus', 'September'] },
-  { key: 'TW-2', id: 'tw2', label: 'Triwulan II', sub: 'Apr – Jun 2026', startDate: '2026-04-01', endDate: '2026-06-30', months: ['Semua Bulan', 'April', 'Mei', 'Juni'] },
-  { key: 'TW-1', id: 'tw1', label: 'Triwulan I', sub: 'Jan – Mar 2026', startDate: '2026-01-01', endDate: '2026-03-31', months: ['Semua Bulan', 'Januari', 'Februari', 'Maret'] },
+  { key: 'TW-4', id: 'tw4', label: 'Triwulan IV (Berjalan)', sub: 'Okt – Des 2026', startDate: '2026-10-01', endDate: '2026-12-31', months: ['Oktober', 'November', 'Desember'] },
+  { key: 'TW-3', id: 'tw3', label: 'Triwulan III', sub: 'Jul – Sep 2026', startDate: '2026-07-01', endDate: '2026-09-30', months: ['Juli', 'Agustus', 'September'] },
+  { key: 'TW-2', id: 'tw2', label: 'Triwulan II', sub: 'Apr – Jun 2026', startDate: '2026-04-01', endDate: '2026-06-30', months: ['April', 'Mei', 'Juni'] },
+  { key: 'TW-1', id: 'tw1', label: 'Triwulan I', sub: 'Jan – Mar 2026', startDate: '2026-01-01', endDate: '2026-03-31', months: ['Januari', 'Februari', 'Maret'] },
 ];
 
 export const TREND_OPTIONS = [

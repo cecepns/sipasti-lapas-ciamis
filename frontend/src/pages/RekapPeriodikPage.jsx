@@ -99,9 +99,7 @@ export function RekapPeriodikPage() {
   // Compute active list for the WBP detail modal
   const activeWbpList = useMemo(() => {
     if (!selectedPeriodForWbp) return [];
-    const raw = (selectedPeriodForWbp.wbp_list && selectedPeriodForWbp.wbp_list.length > 0)
-      ? selectedPeriodForWbp.wbp_list
-      : SAMPLE_WBP_FALLBACK.slice(0, selectedPeriodForWbp.wbp_dinilai || selectedPeriodForWbp.jumlah_wbp || 9);
+    const raw = selectedPeriodForWbp.wbp_list || [];
 
     return raw.filter((w) => {
       const q = wbpSearch.toLowerCase();
