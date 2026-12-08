@@ -130,7 +130,8 @@ function computeAssessmentScore({ pelaksanaan, nilai_karakter, aspek_ibadah, asp
 
 const PASSING_THRESHOLD = 70;
 
-function evaluateSppnPpks(assessments = []) {
+function evaluateSppnPpks(assessments = [], options = {}) {
+  const { programs = [], monthFactor = 1, programId = null } = options || {};
   const sppnAll = assessments.filter((a) => a.jenis_penilaian === 'SPPN');
   const ppksExplicit = assessments.filter((a) => a.jenis_penilaian === 'PPKS');
   const ppksWithKarakter = assessments.filter((a) => {
@@ -140,12 +141,44 @@ function evaluateSppnPpks(assessments = []) {
   const ppksAll = ppksExplicit.length > 0 ? ppksExplicit : ppksWithKarakter;
 
   const calcSppn = (list) => {
-    const count = list.length;
-    const ya = list.filter((a) => a.pelaksanaan === 'Ya').length;
+    const count = assessments.length;
+    const ya = assessments.filter((a) => a.pelaksanaan === 'Ya').length;
     const tidak = count - ya;
-    const avgSkor = count
-      ? Math.min(100, Number((list.reduce((sum, a) => sum + Number(a.skor_akhir || 0), 0) / count).toFixed(2)))
-      : 0;
+    let avgSkor = 0;
+
+    if (programs && programs.length > 0) {
+      const targetPrograms = programId
+        ? programs.filter((p) => Number(p.id) === Number(programId))
+        : programs;
+      const factor = Math.max(0.1, Number(monthFactor || 1));
+
+      if (programId && targetPrograms.length > 0) {
+        const prog = targetPrograms[0];
+        const ri = assessments.filter(
+          (a) => Number(a.program_id) === Number(prog.id) && a.pelaksanaan === 'Ya'
+        ).length;
+        const target = Math.max(1, Math.round(Number(prog.target_bulanan || 1) * factor));
+        avgSkor = Number((Math.min(1, ri / target) * 100).toFixed(2));
+      } else if (targetPrograms.length > 0) {
+        const totalBobot = targetPrograms.reduce((s, p) => s + Number(p.bobot || 0), 0);
+        const weightScale = totalBobot > 0 ? 100 / totalBobot : 1;
+        let sumWeighted = 0;
+        for (const prog of targetPrograms) {
+          const ri = assessments.filter(
+            (a) => Number(a.program_id) === Number(prog.id) && a.pelaksanaan === 'Ya'
+          ).length;
+          const target = Math.max(1, Math.round(Number(prog.target_bulanan || 1) * factor));
+          const wi = Number(prog.bobot || 0) * weightScale;
+          sumWeighted += Math.min(1, ri / target) * wi;
+        }
+        avgSkor = Math.min(100, Number(sumWeighted.toFixed(2)));
+      }
+    } else {
+      avgSkor = list.length
+        ? Math.min(100, Number((list.reduce((sum, a) => sum + Number(a.skor_akhir || 0), 0) / list.length).toFixed(2)))
+        : 0;
+    }
+
     const memenuhi = count > 0 && avgSkor >= PASSING_THRESHOLD;
     const kualifikasi = memenuhi ? '1' : '0';
     const kualifikasiLabel = memenuhi ? 'Baik (1)' : 'Kurang (0)';
@@ -284,26 +317,16 @@ function resolveBulanNumber(bulan) {
   return mNum >= 1 && mNum <= 12 ? mNum : null;
 }
 
-function summarizePeriodAssessments(assessments = [], activeWbpIds = []) {
+function summarizePeriodAssessments(assessments = [], activeWbpIds = [], options = {}) {
   const total_penilaian = assessments.length;
   const terlaksana = assessments.filter((a) => a.pelaksanaan === 'Ya').length;
   const tidak_terlaksana = total_penilaian - terlaksana;
   const tingkat_pelaksanaan = total_penilaian > 0 ? Number(((terlaksana / total_penilaian) * 100).toFixed(1)) : 0;
 
-  const sppnRows = assessments.filter((a) => a.jenis_penilaian === 'SPPN');
   const ppksRows = assessments.filter((a) => a.jenis_penilaian === 'PPKS');
-  const rata_sppn = sppnRows.length
-    ? Number((sppnRows.reduce((s, a) => s + Number(a.skor_akhir || 0), 0) / sppnRows.length).toFixed(2))
-    : 0;
   const rata_ppks_100 = ppksRows.length
     ? Number((ppksRows.reduce((s, a) => s + Number(a.skor_akhir || 0), 0) / ppksRows.length).toFixed(2))
     : 0;
-  const ppksKarVals = ppksRows
-    .map((a) => Number(a.nilai_karakter))
-    .filter((v) => Number.isFinite(v) && v >= 1 && v <= 5);
-  const rata_ppks_5 = ppksKarVals.length
-    ? Number((ppksKarVals.reduce((s, v) => s + v, 0) / ppksKarVals.length).toFixed(2))
-    : (rata_ppks_100 > 0 ? Number((rata_ppks_100 / 20).toFixed(2)) : 0);
 
   const allKarVals = assessments
     .map((a) => Number(a.nilai_karakter))
@@ -326,10 +349,26 @@ function summarizePeriodAssessments(assessments = [], activeWbpIds = []) {
     direkomendasikan_dengan_catatan: 0,
     tidak_direkomendasikan: 0,
   };
+  let sppnSum = 0;
+  let ppksSum = 0;
+  let ppksCountWbp = 0;
+
   for (const wId of activeWbpIds) {
-    const ev = evaluateSppnPpks(byWbp.get(wId) || []);
+    const ev = evaluateSppnPpks(byWbp.get(wId) || [], options);
     rekomendasiCount[ev.rekomendasi.code] += 1;
+    sppnSum += Number(ev.sppn.avgSkor || 0);
+    if (ev.ppks.nilaiPpks > 0) {
+      ppksSum += Number(ev.ppks.nilaiPpks);
+      ppksCountWbp += 1;
+    }
   }
+
+  const rata_sppn = total_penilaian > 0 && activeWbpIds.length > 0
+    ? Number((sppnSum / activeWbpIds.length).toFixed(2))
+    : 0;
+  const rata_ppks_5 = total_penilaian > 0 && ppksCountWbp > 0
+    ? Number((ppksSum / ppksCountWbp).toFixed(2))
+    : 0;
 
   return {
     total_penilaian,
@@ -532,18 +571,18 @@ app.get('/api/public/summary', async (req, res, next) => {
 
     // Fetch all assessments once to compute accurate live metrics across all 4 triwulans
     const [allAssessments] = await pool.query(
-      `SELECT a.wbp_id, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter, a.skor_akhir,
+      `SELECT a.wbp_id, a.program_id, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter, a.skor_akhir,
         a.tanggal, MONTH(a.tanggal) AS bulan
        FROM assessments a`
     );
 
-    // Build real summary for every triwulan (TW-1 through TW-4)
+    // Build real summary for every triwulan (TW-1 through TW-4) using official SPPN target-weight formula
     const rawTwStats = new Map();
     for (const meta of TRIWULAN_META) {
       const twRows = allAssessments.filter((a) => meta.months.includes(Number(a.bulan)));
       rawTwStats.set(meta.key, {
         meta,
-        ...summarizePeriodAssessments(twRows, activeWbpIds),
+        ...summarizePeriodAssessments(twRows, activeWbpIds, { programs, monthFactor: 3 }),
       });
     }
 
@@ -592,11 +631,12 @@ app.get('/api/public/summary', async (req, res, next) => {
     let curStats;
     if (startDate || endDate) {
       const [customAssess] = await pool.query(
-        `SELECT a.wbp_id, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter, a.skor_akhir, a.tanggal
+        `SELECT a.wbp_id, a.program_id, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter, a.skor_akhir, a.tanggal
          FROM assessments a WHERE ${where.join(' AND ')}`,
         params
       );
-      curStats = summarizePeriodAssessments(customAssess, activeWbpIds);
+      const customFactor = computePeriodMonthFactor(startDate, endDate);
+      curStats = summarizePeriodAssessments(customAssess, activeWbpIds, { programs, monthFactor: customFactor });
     } else {
       curStats = rawTwStats.get(curMeta.key);
     }
@@ -1402,7 +1442,8 @@ app.get('/api/wbp', authenticate, async (req, res, next) => {
 app.get('/api/wbp/:id', authenticate, async (req, res, next) => {
   try {
     const id = parseInt(req.params.id, 10);
-    const { startDate, endDate } = req.query;
+    const { startDate, endDate, triwulan, bulan } = req.query;
+    const mNum = resolveBulanNumber(bulan);
 
     const [[wbpRow]] = await pool.query(
       `SELECT w.*, u.nama AS wali_pas_nama, u.nip_nik AS wali_pas_nip, u.no_hp AS wali_pas_hp
@@ -1417,11 +1458,29 @@ app.get('/api/wbp/:id', authenticate, async (req, res, next) => {
 
     const assessWhere = ['a.wbp_id = ?'];
     const assessParams = [id];
-    appendDateRange(assessWhere, assessParams, 'a.tanggal', startDate, endDate);
+    if (startDate || endDate) {
+      appendDateRange(assessWhere, assessParams, 'a.tanggal', startDate, endDate);
+    } else if (triwulan) {
+      const twMeta = resolveTriwulanMeta(triwulan);
+      assessWhere.push(`MONTH(a.tanggal) IN (${twMeta.months.join(', ')})`);
+    }
+    if (mNum) {
+      assessWhere.push('MONTH(a.tanggal) = ?');
+      assessParams.push(mNum);
+    }
 
     const attWhere = ['att.wbp_id = ?'];
     const attParams = [id];
-    appendDateRange(attWhere, attParams, 'att.tanggal_absen', startDate, endDate);
+    if (startDate || endDate) {
+      appendDateRange(attWhere, attParams, 'att.tanggal_absen', startDate, endDate);
+    } else if (triwulan) {
+      const twMeta = resolveTriwulanMeta(triwulan);
+      attWhere.push(`MONTH(att.tanggal_absen) IN (${twMeta.months.join(', ')})`);
+    }
+    if (mNum) {
+      attWhere.push('MONTH(att.tanggal_absen) = ?');
+      attParams.push(mNum);
+    }
 
     const [programs] = await pool.query(`SELECT * FROM programs WHERE status = 'aktif' ORDER BY bobot DESC`);
     const [assessments] = await pool.query(
@@ -1442,8 +1501,10 @@ app.get('/api/wbp/:id', authenticate, async (req, res, next) => {
       attParams
     );
 
-    const monthFactor = computePeriodMonthFactor(startDate, endDate);
-    const evalResult = evaluateSppnPpks(assessments);
+    const monthFactor = (startDate || endDate)
+      ? computePeriodMonthFactor(startDate, endDate)
+      : (req.query.bulan && !String(req.query.bulan).toLowerCase().includes('semua') ? 1 : req.query.triwulan ? 3 : 1);
+    const evalResult = evaluateSppnPpks(assessments, { programs, monthFactor });
 
     const buildProgramBreakdown = (subset) =>
       programs.map((prog) => {
@@ -2321,6 +2382,24 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
       progParams
     );
 
+    const [allActivePrograms] = await pool.query(
+      `SELECT id, nama_program, bobot, target_bulanan, kategori
+       FROM programs WHERE status = 'aktif' ORDER BY bobot DESC`
+    );
+    const monthFactor = (startDate || endDate)
+      ? computePeriodMonthFactor(startDate, endDate)
+      : (mNum ? 1 : 3);
+    const evalOpts = {
+      programs: allActivePrograms,
+      monthFactor,
+      programId: program_id ? parseInt(program_id, 10) : null,
+    };
+    const prevEvalOpts = {
+      programs: allActivePrograms,
+      monthFactor: 3,
+      programId: program_id ? parseInt(program_id, 10) : null,
+    };
+
     const [activeWbpList] = await pool.query(
       `SELECT w.id, w.no_registrasi, w.nama, w.blok_kamar, w.foto_wajah, u.nama AS wali_pas_nama
        FROM wbp w
@@ -2328,7 +2407,7 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
        WHERE w.status = 'aktif'`
     );
     const [allAssessPeriod] = await pool.query(
-      `SELECT a.wbp_id, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter, a.skor_akhir, a.tanggal
+      `SELECT a.wbp_id, a.program_id, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter, a.skor_akhir, a.tanggal
        FROM assessments a
        LEFT JOIN users u_as ON u_as.id = a.asesor_id
        ${curFilter.sql}`,
@@ -2340,7 +2419,7 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
     if (prevMeta && !startDate && !endDate) {
       const prevFilter = buildAssessFilter(prevMeta, null);
       const [prevRows] = await pool.query(
-        `SELECT a.wbp_id, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter, a.skor_akhir, a.tanggal
+        `SELECT a.wbp_id, a.program_id, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter, a.skor_akhir, a.tanggal
          FROM assessments a
          LEFT JOIN users u_as ON u_as.id = a.asesor_id
          ${prevFilter.sql}`,
@@ -2351,7 +2430,7 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
 
     const activeWbpIds = activeWbpList.map((w) => w.id);
     const prevSummary = prevAssessPeriod.length
-      ? summarizePeriodAssessments(prevAssessPeriod, activeWbpIds)
+      ? summarizePeriodAssessments(prevAssessPeriod, activeWbpIds, prevEvalOpts)
       : null;
 
     // Group assessments by WBP id for current & previous periods
@@ -2368,9 +2447,9 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
 
     const evaluatedWbp = activeWbpList.map((w) => {
       const wLogs = curByWbp.get(w.id) || [];
-      const ev = evaluateSppnPpks(wLogs);
+      const ev = evaluateSppnPpks(wLogs, evalOpts);
       const prevLogs = prevByWbp.get(w.id) || [];
-      const prevEv = prevLogs.length ? evaluateSppnPpks(prevLogs) : null;
+      const prevEv = prevLogs.length ? evaluateSppnPpks(prevLogs, prevEvalOpts) : null;
 
       const sppnNow = ev.sppn.avgSkor;
       const ppksNow = ev.ppks.nilaiPpks;
@@ -2448,9 +2527,14 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
     const totalYa = Number(kpi.total_ya || 0);
     const totalTidak = Number(kpi.total_tidak || 0);
     const tingkatPelaksanaan = totalP > 0 ? Number(((totalYa / totalP) * 100).toFixed(1)) : 0;
-    const rataSppn = Number(kpi.rata_sppn || 0);
-    const rataPpks100 = Number(kpi.rata_ppks || 0);
-    const rataPpks5 = Number(kpi.karakter_ppks || (rataPpks100 > 0 ? (rataPpks100 / 20).toFixed(2) : 0));
+    const wbpWithPpks = filteredWbp.filter((w) => Number(w.ppks_skor || 0) > 0);
+    const rataSppn = totalP > 0 && filteredWbp.length > 0
+      ? Number((filteredWbp.reduce((s, w) => s + Number(w.sppn_skor || 0), 0) / filteredWbp.length).toFixed(2))
+      : 0;
+    const rataPpks5 = totalP > 0 && wbpWithPpks.length > 0
+      ? Number((wbpWithPpks.reduce((s, w) => s + Number(w.ppks_skor || 0), 0) / wbpWithPpks.length).toFixed(2))
+      : 0;
+    const rataPpks100 = rataPpks5 > 0 ? Number((rataPpks5 * 20).toFixed(2)) : 0;
 
     const section0_system = {
       wbp_aktif: Number(wbpKpi.wbp_aktif || 0),
@@ -2821,56 +2905,23 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
     }
     const wbpWhereSql = wbpWhere.length ? `WHERE ${wbpWhere.join(' AND ')}` : '';
 
+    const curMeta = resolveTriwulanMeta(triwulan);
+    const prevMeta = curMeta.prevKey ? resolveTriwulanMeta(curMeta.prevKey) : null;
+    const mNum = resolveBulanNumber(bulan);
+    const monthFactor = (startDate || endDate)
+      ? computePeriodMonthFactor(startDate, endDate)
+      : (mNum ? 1 : 3);
+
     const aWhere = [];
     const aParams = [];
-    appendDateRange(aWhere, aParams, 'a.tanggal', startDate, endDate);
-    if (triwulan && !startDate && !endDate) {
-      const twUpper = String(triwulan).toUpperCase().trim();
-      if (twUpper === 'TW-I' || twUpper === 'TW-1' || twUpper === 'TW1' || twUpper === 'I' || twUpper === '1') {
-        aWhere.push('MONTH(a.tanggal) IN (1, 2, 3)');
-      } else if (twUpper === 'TW-II' || twUpper === 'TW-2' || twUpper === 'TW2' || twUpper === 'II' || twUpper === '2') {
-        aWhere.push('MONTH(a.tanggal) IN (4, 5, 6)');
-      } else if (twUpper === 'TW-III' || twUpper === 'TW-3' || twUpper === 'TW3' || twUpper === 'III' || twUpper === '3') {
-        aWhere.push('MONTH(a.tanggal) IN (7, 8, 9)');
-      } else if (twUpper === 'TW-IV' || twUpper === 'TW-4' || twUpper === 'TW4' || twUpper === 'IV' || twUpper === '4') {
-        aWhere.push('MONTH(a.tanggal) IN (10, 11, 12)');
-      }
+    if (startDate || endDate) {
+      appendDateRange(aWhere, aParams, 'a.tanggal', startDate, endDate);
+    } else if (triwulan) {
+      aWhere.push(`MONTH(a.tanggal) IN (${curMeta.months.join(', ')})`);
     }
-    if (bulan && !String(bulan).toLowerCase().includes('semua')) {
-      const monthNames = {
-        januari: 1, februari: 2, maret: 3, april: 4, mei: 5, juni: 6,
-        juli: 7, agustus: 8, september: 9, oktober: 10, november: 11, desember: 12,
-      };
-      const bLower = String(bulan).toLowerCase().trim();
-      const mNum = parseInt(bLower, 10) || monthNames[bLower] || null;
-      if (mNum >= 1 && mNum <= 12) {
-        aWhere.push('MONTH(a.tanggal) = ?');
-        aParams.push(mNum);
-      }
-    }
-    if (triwulan && !startDate && !endDate) {
-      const twUpper = String(triwulan).toUpperCase().trim();
-      if (twUpper === 'TW-I' || twUpper === 'TW-1' || twUpper === 'TW1' || twUpper === 'I' || twUpper === '1') {
-        aWhere.push('MONTH(a.tanggal) IN (1, 2, 3)');
-      } else if (twUpper === 'TW-II' || twUpper === 'TW-2' || twUpper === 'TW2' || twUpper === 'II' || twUpper === '2') {
-        aWhere.push('MONTH(a.tanggal) IN (4, 5, 6)');
-      } else if (twUpper === 'TW-III' || twUpper === 'TW-3' || twUpper === 'TW3' || twUpper === 'III' || twUpper === '3') {
-        aWhere.push('MONTH(a.tanggal) IN (7, 8, 9)');
-      } else if (twUpper === 'TW-IV' || twUpper === 'TW-4' || twUpper === 'TW4' || twUpper === 'IV' || twUpper === '4') {
-        aWhere.push('MONTH(a.tanggal) IN (10, 11, 12)');
-      }
-    }
-    if (bulan && !String(bulan).toLowerCase().includes('semua')) {
-      const monthNames = {
-        januari: 1, februari: 2, maret: 3, april: 4, mei: 5, juni: 6,
-        juli: 7, agustus: 8, september: 9, oktober: 10, november: 11, desember: 12,
-      };
-      const bLower = String(bulan).toLowerCase().trim();
-      const mNum = parseInt(bLower, 10) || monthNames[bLower] || null;
-      if (mNum >= 1 && mNum <= 12) {
-        aWhere.push('MONTH(a.tanggal) = ?');
-        aParams.push(mNum);
-      }
+    if (mNum) {
+      aWhere.push('MONTH(a.tanggal) = ?');
+      aParams.push(mNum);
     }
     if (program_id) {
       aWhere.push('a.program_id = ?');
@@ -2887,8 +2938,18 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
     appendDateRange(attWhere, attParams, 'att.tanggal_absen', startDate, endDate);
     const attWhereSql = attWhere.length ? `WHERE ${attWhere.join(' AND ')}` : '';
 
+    const [activePrograms] = await pool.query(
+      `SELECT id, nama_program, bobot, target_bulanan, kategori
+       FROM programs WHERE status = 'aktif' ORDER BY bobot DESC`
+    );
+    const evalOpts = {
+      programs: activePrograms,
+      monthFactor,
+      programId: program_id ? parseInt(program_id, 10) : null,
+    };
+
     const [allWbp] = await pool.query(
-      `SELECT w.id, w.no_registrasi, w.nama, w.blok_kamar, w.status, w.foto_wajah,
+      `SELECT w.id, w.no_registrasi, w.nama, w.blok_kamar, w.perkara, w.lama_pidana, w.tanggal_masuk, w.ekspirasi, w.status, w.foto_wajah,
         (w.face_descriptor IS NOT NULL) AS has_face_id,
         u.nama AS wali_pas_nama,
         COALESCE(
@@ -2924,10 +2985,33 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
       attParams
     );
 
+    // Fetch previous triwulan assessments for real comparison on selected WBP
+    let prevAssessments = [];
+    if (prevMeta && !startDate && !endDate) {
+      const pWhere = [`MONTH(a.tanggal) IN (${prevMeta.months.join(', ')})`];
+      const pParams = [];
+      if (program_id) {
+        pWhere.push('a.program_id = ?');
+        pParams.push(parseInt(program_id, 10));
+      }
+      if (tipe_asesor && ['wali_pas', 'mitra'].includes(String(tipe_asesor).toLowerCase())) {
+        pWhere.push('u_as.role = ?');
+        pParams.push(String(tipe_asesor).toLowerCase());
+      }
+      const [pRows] = await pool.query(
+        `SELECT a.wbp_id, a.program_id, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter, a.skor_akhir, a.tanggal
+         FROM assessments a
+         LEFT JOIN users u_as ON u_as.id = a.asesor_id
+         WHERE ${pWhere.join(' AND ')}`,
+        pParams
+      );
+      prevAssessments = pRows;
+    }
+
     let scored = allWbp.map((w) => {
       const wLogs = assessments.filter((a) => a.wbp_id === w.id);
       const wAtts = attendances.filter((att) => att.wbp_id === w.id);
-      const ev = evaluateSppnPpks(wLogs);
+      const ev = evaluateSppnPpks(wLogs, evalOpts);
 
       const totalLog = wLogs.length;
       const totalYa = wLogs.filter((a) => a.pelaksanaan === 'Ya').length;
@@ -2973,24 +3057,48 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
       return ((Number(a[sortBy]) || 0) - (Number(b[sortBy]) || 0)) * sortDir;
     });
 
-    // Single Selected WBP details for Wireframe Image 2
+    // Single Selected WBP details
     const targetWbpId = wbp_id ? parseInt(wbp_id, 10) : scored[0]?.id;
     const currentWbp = scored.find((w) => w.id === targetWbpId) || scored[0] || {
-      id: 1,
-      nama: 'Ahmad bin Zulkifli',
-      no_registrasi: 'REG-2026-0041',
-      blok_kamar: 'Blok B-04',
-      wali_pas_nama: 'Hendra Setiawan, S.H.',
-      mitra_nama: 'Kemenag Ciamis',
-      sppn_skor: 84.5,
-      ppks_skor: 4.35,
-      kualifikasi_akhir: 2,
+      id: 0,
+      nama: '-',
+      no_registrasi: '-',
+      blok_kamar: '-',
+      wali_pas_nama: '-',
+      mitra_nama: '-',
+      sppn_skor: 0,
+      ppks_skor: 0,
+      kualifikasi_akhir: 0,
     };
 
     const targetWbpAssessments = assessments.filter((a) => Number(a.wbp_id) === Number(currentWbp.id));
+    const targetWbpPrevAssessments = prevAssessments.filter((a) => Number(a.wbp_id) === Number(currentWbp.id));
+    const prevEval = targetWbpPrevAssessments.length
+      ? evaluateSppnPpks(targetWbpPrevAssessments, { ...evalOpts, monthFactor: 3 })
+      : null;
+
     const sppnVal = Number(currentWbp.sppn_skor || 0);
     const ppksVal = Number(currentWbp.ppks_skor || 0);
     const kualVal = currentWbp.kualifikasi_akhir ?? (sppnVal >= 70 ? (ppksVal >= 4.0 ? 2 : 1) : 0);
+
+    let sppnTrenText = prevMeta ? `0% vs ${prevMeta.shortLabel}` : 'Periode Awal';
+    let ppksTrenText = prevMeta ? `0.00 vs ${prevMeta.shortLabel}` : 'Periode Awal';
+    let kualTrenText = prevMeta ? `Belum ada pembanding ${prevMeta.shortLabel}` : 'Periode Awal';
+    if (prevEval) {
+      const sppnPrev = Number(prevEval.sppn.avgSkor || 0);
+      const sppnDiff = sppnPrev > 0 ? Number((((sppnVal - sppnPrev) / sppnPrev) * 100).toFixed(1)) : (sppnVal > 0 ? 100 : 0);
+      sppnTrenText = `${sppnDiff > 0 ? '+' : ''}${sppnDiff}% vs ${prevMeta.shortLabel}`;
+      const ppksPrev = Number(prevEval.ppks.nilaiPpks || 0);
+      const ppksDiff = Number((ppksVal - ppksPrev).toFixed(2));
+      ppksTrenText = `${ppksDiff > 0 ? '+' : ''}${ppksDiff} vs ${prevMeta.shortLabel}`;
+      kualTrenText = sppnDiff > 1.5
+        ? `Meningkat (${sppnTrenText})`
+        : sppnDiff < -1.5
+        ? `Menurun (${sppnTrenText})`
+        : `Stabil (${sppnTrenText})`;
+    }
+
+    const scoredWithPpks = scored.filter((w) => Number(w.ppks_skor || 0) > 0);
 
     const selected_wbp_dashboard = {
       identitas: {
@@ -2998,25 +3106,30 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
         nama: currentWbp.nama,
         no_registrasi: currentWbp.no_registrasi,
         blok_kamar: currentWbp.blok_kamar,
+        perkara: currentWbp.perkara || '-',
+        lama_pidana: currentWbp.lama_pidana || '-',
+        tgl_masuk: currentWbp.tanggal_masuk || null,
+        tgl_ekspirasi: currentWbp.ekspirasi || null,
+        status_aktif: currentWbp.status === 'aktif' ? 'Aktif (Santri)' : (currentWbp.status || '-'),
         foto_wajah: currentWbp.foto_wajah,
-        wali_pas_nama: currentWbp.wali_pas_nama || 'Hendra Setiawan, S.H.',
-        mitra_nama: currentWbp.mitra_nama || 'Kemenag Ciamis',
+        wali_pas_nama: currentWbp.wali_pas_nama || '-',
+        mitra_nama: currentWbp.mitra_nama || '-',
       },
       kualifikasi: {
         kualifikasi_akhir: kualVal,
         predikat_label: kualVal === 2 ? 'Kualifikasi 2: Direkomendasikan' : kualVal === 1 ? 'Kualifikasi 1: Direkomendasikan dengan Pertimbangan' : 'Kualifikasi 0: Tidak Memenuhi Syarat',
         deskripsi: kualVal === 2 ? 'Nilai telah memenuhi seluruh standar penilaian dan pengajuan berhak mendapatkan rekomendasi.' : kualVal === 1 ? 'Memenuhi syarat dasar penilaian dan berhak mendapatkan rekomendasi, namun dengan pertimbangan dan catatan khusus.' : 'Nilai belum memenuhi syarat dasar penilaian. Pengajuan tidak mendapatkan rekomendasi.',
-        status_tren: 'Meningkat (+4.2% vs TW-III)',
+        status_tren: kualTrenText,
       },
       sppn: {
         nilai: sppnVal,
         predikat: sppnVal >= 70 ? 'Kualifikasi 1 (Baik)' : 'Kualifikasi 0 (Kurang)',
-        tren: '+4.5% vs Kuartal Sebelumnya',
+        tren: sppnTrenText,
       },
       ppks: {
         nilai: ppksVal,
         predikat: ppksVal >= 4.0 ? 'Kualifikasi 2 (Baik)' : ppksVal >= 3.0 ? 'Kualifikasi 1 (Cukup)' : 'Kualifikasi 0 (Kurang)',
-        tren: '+0.18 vs Kuartal Sebelumnya',
+        tren: ppksTrenText,
       },
       sppn_threshold: {
         nilai: sppnVal,
@@ -3037,10 +3150,13 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
           byMonth[key].total += 1;
           if (a.pelaksanaan === 'Ya') byMonth[key].ya += 1;
         }
+        const prevTotal = targetWbpPrevAssessments.length;
+        const prevYa = targetWbpPrevAssessments.filter((a) => a.pelaksanaan === 'Ya').length;
+        const prevRate = prevTotal > 0 ? Number(((prevYa / prevTotal) * 100).toFixed(1)) : null;
         return Object.values(byMonth).map((m) => ({
           minggu: m.minggu,
           tw_berjalan: m.total ? Number(((m.ya / m.total) * 100).toFixed(1)) : 0,
-          tw_sebelumnya: 0,
+          tw_sebelumnya: prevRate,
         }));
       })(),
       distribusi_pelaksanaan: (() => {
@@ -3068,43 +3184,52 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
         { label: 'PPKS WBP', value: ppksVal, fill: '#f59e0b' },
         {
           label: 'All-WBP (Lapas)',
-          value: scored.length
-            ? Number((scored.reduce((s, w) => s + Number(w.ppks_skor || 0), 0) / scored.length).toFixed(2))
+          value: scoredWithPpks.length
+            ? Number((scoredWithPpks.reduce((s, w) => s + Number(w.ppks_skor || 0), 0) / scoredWithPpks.length).toFixed(2))
             : 0,
           fill: '#64748b',
         },
       ],
       tabel_program_pivot: (() => {
-        const twMonthsMap = {
-          'TW-I': [1, 2, 3], 'TW-1': [1, 2, 3],
-          'TW-II': [4, 5, 6], 'TW-2': [4, 5, 6],
-          'TW-III': [7, 8, 9], 'TW-3': [7, 8, 9],
-          'TW-IV': [10, 11, 12], 'TW-4': [10, 11, 12],
-        };
-        const twKey = String(triwulan || 'TW-IV').toUpperCase();
-        const [m1, m2, m3] = twMonthsMap[twKey] || [10, 11, 12];
-        const byProg = {};
-        for (const a of targetWbpAssessments) {
-          const pName = a.nama_program || 'Program Pembinaan';
-          if (!byProg[pName]) byProg[pName] = { program: pName, bulan1: 0, bulan2: 0, bulan3: 0, ya: 0, total: 0 };
-          byProg[pName].total += 1;
-          if (a.pelaksanaan === 'Ya') {
-            byProg[pName].ya += 1;
-            const d = new Date(a.tanggal);
-            const mon = isNaN(d.getTime()) ? 0 : d.getMonth() + 1;
-            if (mon === m1) byProg[pName].bulan1 += 1;
-            else if (mon === m2) byProg[pName].bulan2 += 1;
-            else if (mon === m3) byProg[pName].bulan3 += 1;
+        const [m1, m2, m3] = curMeta.months;
+        const progSubset = program_id
+          ? activePrograms.filter((p) => Number(p.id) === parseInt(program_id, 10))
+          : activePrograms;
+
+        return progSubset.map((prog) => {
+          const pLogs = targetWbpAssessments.filter((a) => Number(a.program_id) === Number(prog.id));
+          let bulan1 = 0;
+          let bulan2 = 0;
+          let bulan3 = 0;
+          let ya = 0;
+          for (const a of pLogs) {
+            if (a.pelaksanaan === 'Ya') {
+              ya += 1;
+              const d = new Date(a.tanggal);
+              const mon = Number.isNaN(d.getTime()) ? 0 : d.getMonth() + 1;
+              if (mon === m1) bulan1 += 1;
+              else if (mon === m2) bulan2 += 1;
+              else if (mon === m3) bulan3 += 1;
+            }
           }
-        }
-        return Object.values(byProg).map((p) => ({
-          program: p.program,
-          bulan1: p.bulan1,
-          bulan2: p.bulan2,
-          bulan3: p.bulan3,
-          count: p.total,
-          avg_pelaksanaan: `${p.total ? ((p.ya / p.total) * 100).toFixed(1) : '0.0'}%`,
-        }));
+          const targetPeriode = Math.max(1, Math.round(Number(prog.target_bulanan || 1) * monthFactor));
+          const capaianPct = Number(Math.min(100, (ya / targetPeriode) * 100).toFixed(1));
+          return {
+            program_id: prog.id,
+            program: prog.nama_program,
+            bobot: Number(prog.bobot || 0),
+            bulan1,
+            bulan2,
+            bulan3,
+            count: ya,
+            total_log: pLogs.length,
+            tidak: pLogs.length - ya,
+            target: targetPeriode,
+            target_bulanan: Number(prog.target_bulanan || 1),
+            avg_pelaksanaan: `${capaianPct}%`,
+            capaian_num: capaianPct,
+          };
+        });
       })(),
       tabel_ppks_pivot: (() => {
         const twMonthsMap = {
@@ -3125,6 +3250,7 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
         return dims.map((dim) => {
           const vals = { b1: [], b2: [], b3: [], all: [] };
           for (const a of targetWbpAssessments) {
+            if (a.pelaksanaan === 'Tidak' || a.nilai_karakter == null) continue;
             const raw = a[dim.key] != null ? Number(a[dim.key]) : Number(a.nilai_karakter);
             if (!Number.isFinite(raw) || raw < 1 || raw > 5) continue;
             vals.all.push(raw);
@@ -3575,9 +3701,22 @@ app.get('/api/reports/rekap-periodik', authenticate, async (req, res, next) => {
       params
     );
 
+    const [activePrograms] = await pool.query(
+      `SELECT id, nama_program, bobot, target_bulanan, kategori
+       FROM programs WHERE status = 'aktif' ORDER BY bobot DESC`
+    );
+    const rekapMonthFactor = (startDate || endDate)
+      ? computePeriodMonthFactor(startDate, endDate)
+      : (period === 'triwulan' ? 3 : period === 'bulanan' ? 1 : period === 'mingguan' ? 0.25 : 0.1);
+    const rekapEvalOpts = {
+      programs: activePrograms,
+      monthFactor: rekapMonthFactor,
+      programId: program_id || null,
+    };
+
     // Compute per-period recommendation counts by evaluating each WBP within each period bucket
     const [rawLogs] = await pool.query(
-      `SELECT ${grouping.keyExpr} AS period_key, a.wbp_id, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter, a.skor_akhir,
+      `SELECT ${grouping.keyExpr} AS period_key, a.wbp_id, a.program_id, a.jenis_penilaian, a.pelaksanaan, a.nilai_karakter, a.skor_akhir,
               w.nama AS wbp_nama, w.no_registrasi, w.blok_kamar AS wbp_kamar, u.nama AS walipas_nama
        FROM assessments a
        JOIN wbp w ON a.wbp_id = w.id
@@ -3602,7 +3741,7 @@ app.get('/api/reports/rekap-periodik', authenticate, async (req, res, next) => {
       const wbpList = [];
 
       wMap.forEach((logs, wbpId) => {
-        const ev = evaluateSppnPpks(logs);
+        const ev = evaluateSppnPpks(logs, rekapEvalOpts);
         if (ev.rekomendasi.code === 'direkomendasikan') direkomendasikan += 1;
         else if (ev.rekomendasi.code === 'direkomendasikan_dengan_catatan') denganCatatan += 1;
         else tidakDirekomendasikan += 1;
@@ -3636,7 +3775,9 @@ app.get('/api/reports/rekap-periodik', authenticate, async (req, res, next) => {
       const totalPenilaian = Number(b.total_penilaian || 0);
       const totalYa = Number(b.sppn_ya || 0) + Number(b.ppks_ya || 0);
       const pelaksanaanPct = totalPenilaian > 0 ? Number(((totalYa / totalPenilaian) * 100).toFixed(1)) : 0;
-      const rataSppn = Number(b.rata_sppn || 0);
+      const rataSppn = wbpList.length > 0
+        ? Number((wbpList.reduce((s, w) => s + Number(w.sppn || 0), 0) / wbpList.length).toFixed(2))
+        : Number(b.rata_sppn || 0);
       const kualifikasiSppn = rataSppn >= 70 ? '1' : (Number(b.total_sppn || 0) > 0 ? '0' : '-');
       const rataPpks = Number(b.karakter_ppks || (b.rata_ppks ? (Number(b.rata_ppks) / 20).toFixed(2) : 0));
       const kualifikasiPpks = rataPpks >= 4.0 ? '2' : (rataPpks >= 3.0 ? '1' : (Number(b.total_ppks || 0) > 0 ? '0' : '-'));
@@ -3678,15 +3819,25 @@ app.get('/api/reports/rekap-periodik', authenticate, async (req, res, next) => {
 app.get('/api/reports/export-data', authenticate, async (req, res, next) => {
   try {
     const type = sanitizeStr(req.query.type, 30) || 'assessments';
-    const { startDate, endDate } = req.query;
+    const { startDate, endDate, triwulan, bulan, tipe_asesor } = req.query;
     const wbp_id = parseInt(req.query.wbp_id, 10) || null;
     const program_id = parseInt(req.query.program_id, 10) || null;
     const jenis_penilaian = sanitizeStr(req.query.jenis_penilaian, 10);
+    const mNum = resolveBulanNumber(bulan);
 
     if (type === 'attendances') {
       const where = [];
       const params = [];
-      appendDateRange(where, params, 'att.tanggal_absen', startDate, endDate);
+      if (startDate || endDate) {
+        appendDateRange(where, params, 'att.tanggal_absen', startDate, endDate);
+      } else if (triwulan) {
+        const twMeta = resolveTriwulanMeta(triwulan);
+        where.push(`MONTH(att.tanggal_absen) IN (${twMeta.months.join(', ')})`);
+      }
+      if (mNum) {
+        where.push('MONTH(att.tanggal_absen) = ?');
+        params.push(mNum);
+      }
       if (wbp_id) { where.push('att.wbp_id = ?'); params.push(wbp_id); }
       if (program_id) { where.push('att.program_id = ?'); params.push(program_id); }
       const [rows] = await pool.query(
@@ -3705,12 +3856,25 @@ app.get('/api/reports/export-data', authenticate, async (req, res, next) => {
 
     const where = [];
     const params = [];
-    appendDateRange(where, params, 'a.tanggal', startDate, endDate);
+    if (startDate || endDate) {
+      appendDateRange(where, params, 'a.tanggal', startDate, endDate);
+    } else if (triwulan) {
+      const twMeta = resolveTriwulanMeta(triwulan);
+      where.push(`MONTH(a.tanggal) IN (${twMeta.months.join(', ')})`);
+    }
+    if (mNum) {
+      where.push('MONTH(a.tanggal) = ?');
+      params.push(mNum);
+    }
     if (wbp_id) { where.push('a.wbp_id = ?'); params.push(wbp_id); }
     if (program_id) { where.push('a.program_id = ?'); params.push(program_id); }
     if (['SPPN', 'PPKS'].includes(jenis_penilaian)) {
       where.push('a.jenis_penilaian = ?');
       params.push(jenis_penilaian);
+    }
+    if (tipe_asesor && ['wali_pas', 'mitra'].includes(String(tipe_asesor).toLowerCase())) {
+      where.push('u.role = ?');
+      params.push(String(tipe_asesor).toLowerCase());
     }
 
     const [rows] = await pool.query(

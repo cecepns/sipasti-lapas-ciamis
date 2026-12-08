@@ -59,7 +59,6 @@ import {
   formatNumber,
   ROLE_LABELS,
   TRIWULAN_OPTIONS,
-  TREND_OPTIONS,
   KUALIFIKASI_AKHIR_OPTIONS,
   TIPE_ASESOR_OPTIONS,
 } from '@/utils/formatters';
@@ -72,7 +71,6 @@ export function DashboardUmumPage({ isEmbedded = false }) {
   const [selectedTw, setSelectedTw] = useState(TRIWULAN_OPTIONS[0]);
   const [selectedBulan, setSelectedBulan] = useState('Semua Bulan');
   const [selectedProgram, setSelectedProgram] = useState(null);
-  const [selectedTrend, setSelectedTrend] = useState(TREND_OPTIONS[0]);
   const [selectedKualifikasi, setSelectedKualifikasi] = useState(KUALIFIKASI_AKHIR_OPTIONS[0]);
   const [selectedAsesor, setSelectedAsesor] = useState(TIPE_ASESOR_OPTIONS[0]);
 
@@ -114,7 +112,6 @@ export function DashboardUmumPage({ isEmbedded = false }) {
         triwulan: selectedTw.key,
         bulan: selectedBulan,
         program_id: selectedProgram?.value !== 'all' ? selectedProgram?.value : undefined,
-        trend: selectedTrend?.value !== 'all' ? selectedTrend?.value : undefined,
         kualifikasi_akhir: selectedKualifikasi?.value !== 'all' ? selectedKualifikasi?.value : undefined,
         tipe_asesor: selectedAsesor?.value !== 'all' ? selectedAsesor?.value : undefined,
       });
@@ -124,7 +121,7 @@ export function DashboardUmumPage({ isEmbedded = false }) {
     } finally {
       setLoading(false);
     }
-  }, [selectedTw, selectedBulan, selectedProgram, selectedTrend, selectedKualifikasi, selectedAsesor]);
+  }, [selectedTw, selectedBulan, selectedProgram, selectedKualifikasi, selectedAsesor]);
 
   useEffect(() => {
     fetchData();
@@ -136,10 +133,14 @@ export function DashboardUmumPage({ isEmbedded = false }) {
       const res = await request.get(API_ENDPOINTS.REPORTS.EXPORT_DATA, {
         type: 'assessments',
         triwulan: selectedTw.key,
+        bulan: selectedBulan,
+        program_id: selectedProgram?.value !== 'all' ? selectedProgram?.value : undefined,
+        tipe_asesor: selectedAsesor?.value !== 'all' ? selectedAsesor?.value : undefined,
       });
       await exportAssessmentsPdf(res.data || [], {
         triwulan: selectedTw.label,
         bulan: selectedBulan,
+        periodLabel: `${selectedTw.label} • ${selectedBulan}`,
       });
       toast.success('Laporan Dashboard Eksekutif (PDF) berhasil diunduh');
     } catch (err) {
@@ -319,7 +320,7 @@ export function DashboardUmumPage({ isEmbedded = false }) {
         </div>
 
         {/* Global Controls Row */}
-        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           {/* Pilih Triwulan */}
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1.5">Pilih Triwulan</label>
@@ -352,18 +353,6 @@ export function DashboardUmumPage({ isEmbedded = false }) {
               value={selectedProgram}
               onChange={setSelectedProgram}
               placeholder="Semua Program..."
-              isClearable={false}
-              compact
-            />
-          </div>
-
-          {/* Pilih Trend */}
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">Pilih Trend</label>
-            <SelectInput
-              options={TREND_OPTIONS}
-              value={selectedTrend}
-              onChange={setSelectedTrend}
               isClearable={false}
               compact
             />

@@ -162,7 +162,7 @@ function drawSignatureFooter(doc, startY) {
 export async function exportWbpProfilePdf(detail, dateRange = {}) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
-  const periodLabel = formatDateRangeLabel(dateRange.startDate, dateRange.endDate);
+  const periodLabel = dateRange.periodLabel || formatDateRangeLabel(dateRange.startDate, dateRange.endDate);
   let y = await drawOfficialHeader(
     doc,
     'Profil & Rapor Penilaian Pembinaan Warga Binaan',
@@ -353,7 +353,11 @@ export async function exportWbpProfilePdf(detail, dateRange = {}) {
 
 export async function exportAssessmentsPdf(rows, filters = {}) {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-  const periodLabel = formatDateRangeLabel(filters.startDate, filters.endDate);
+  const periodLabel = filters.periodLabel
+    ? filters.periodLabel
+    : filters.triwulan
+    ? `${filters.triwulan}${filters.bulan ? ` • ${filters.bulan}` : ''}`
+    : formatDateRangeLabel(filters.startDate, filters.endDate);
   const jenisLabel = filters.jenis_penilaian
     ? ` | Instrumen: ${filters.jenis_penilaian} (${INSTRUMEN_INFO[filters.jenis_penilaian]?.kepanjangan || ''})`
     : ' | Instrumen: SPPN (Utama) & PPKS (Pendukung Monitoring)';
@@ -369,20 +373,23 @@ export async function exportAssessmentsPdf(rows, filters = {}) {
     styles: { fontSize: 8, cellPadding: 2.4 },
     headStyles: { fillColor: [4, 120, 87], textColor: 255 },
     head: [['No', 'Tanggal', 'Nama WBP', 'No. Reg', 'Program Spiritual', 'Instrumen', 'Asesor', 'Pelaksanaan', 'Karakter', 'Skor', 'Kasubsi', 'Keterangan']],
-    body: rows.map((r, idx) => [
-      idx + 1,
-      formatDate(r.tanggal, 'dd/MM/yyyy'),
-      r.wbp_nama,
-      r.no_registrasi || r.wbp_no_registrasi || '-',
-      r.nama_program,
-      r.jenis_penilaian === 'SPPN' ? 'SPPN (Utama)' : 'PPKS (Pendukung)',
-      r.asesor_nama,
-      r.pelaksanaan,
-      r.nilai_karakter ?? '-',
-      r.skor_akhir,
-      r.verifikasi_kasubsi || '-',
-      r.keterangan || '-',
-    ]),
+    body:
+      rows.length > 0
+        ? rows.map((r, idx) => [
+          idx + 1,
+          formatDate(r.tanggal, 'dd/MM/yyyy'),
+          r.wbp_nama,
+          r.no_registrasi || r.wbp_no_registrasi || '-',
+          r.nama_program,
+          r.jenis_penilaian === 'SPPN' ? 'SPPN (Utama)' : 'PPKS (Pendukung)',
+          r.asesor_nama,
+          r.pelaksanaan,
+          r.nilai_karakter ?? '-',
+          r.skor_akhir,
+          r.verifikasi_kasubsi || '-',
+          r.keterangan || '-',
+        ])
+        : [['-', '-', 'Tidak ada data penilaian pada periode/filter terpilih', '-', '-', '-', '-', '-', '-', '-', '-', '-']],
   });
 
   drawSignatureFooter(doc, doc.lastAutoTable.finalY);

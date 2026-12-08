@@ -313,7 +313,7 @@ export function WbpPage() {
                     <th className="px-4 py-3.5">Blok / Perkara</th>
                     <th className="px-4 py-3.5">Wali PAS</th>
                     <th className="px-4 py-3.5 text-center">Biometrik Face ID</th>
-                    <th className="px-4 py-3.5 text-center">Aktivitas</th>
+                    <th className="px-4 py-3.5 text-center">Ekspirasi</th>
                     <th className="px-4 py-3.5 text-center">Status</th>
                     <th className="px-4 py-3.5 text-right">Aksi</th>
                   </tr>
@@ -356,13 +356,8 @@ export function WbpPage() {
                           <StatusBadge label="Belum Enroll" variant="amber" />
                         )}
                       </td>
-                      <td className="px-4 py-3.5 text-center text-xs text-slate-600">
-                        <p>
-                          <strong>{item.total_penilaian}</strong> nilai • <strong>{item.total_absensi}</strong> absen
-                        </p>
-                        <p className="text-[11px] text-slate-400">
-                          Ekspirasi: {formatDate(item.ekspirasi)}
-                        </p>
+                      <td className="px-4 py-3.5 text-center text-xs font-semibold text-slate-700 whitespace-nowrap">
+                        {formatDate(item.ekspirasi)}
                       </td>
                       <td className="px-4 py-3.5 text-center">
                         <StatusBadge

@@ -137,7 +137,10 @@ export function DashboardWbpPage({ isEmbedded = false }) {
     setProfileModalOpen(true);
     setProfileLoading(true);
     try {
-      const res = await request.get(API_ENDPOINTS.WBP.DETAIL(wbpId));
+      const res = await request.get(API_ENDPOINTS.WBP.DETAIL(wbpId), {
+        triwulan: selectedTw.key,
+        bulan: selectedBulan,
+      });
       setProfileDetails(res.data);
     } catch (err) {
       toast.error(extractErrorMessage(err, 'Gagal memuat profil WBP'));
@@ -151,7 +154,10 @@ export function DashboardWbpPage({ isEmbedded = false }) {
     if (!dashboardData) return;
     setExporting(true);
     try {
-      const res = await request.get(API_ENDPOINTS.WBP.DETAIL(dashboardData.identitas?.id || 1));
+      const res = await request.get(API_ENDPOINTS.WBP.DETAIL(dashboardData.identitas?.id || 1), {
+        triwulan: selectedTw.key,
+        bulan: selectedBulan,
+      });
       const payload = {
         ...(res.data || {}),
         identitas: dashboardData.identitas,
@@ -159,7 +165,11 @@ export function DashboardWbpPage({ isEmbedded = false }) {
         sppn: dashboardData.sppn,
         ppks: dashboardData.ppks,
       };
-      await exportWbpProfilePdf(payload);
+      await exportWbpProfilePdf(payload, {
+        startDate: selectedTw.startDate,
+        endDate: selectedTw.endDate,
+        periodLabel: `${selectedTw.label} • ${selectedBulan}`,
+      });
       toast.success(`Rapor Evaluasi WBP ${dashboardData.identitas?.nama || ''} berhasil diekspor`);
     } catch (err) {
       toast.error(extractErrorMessage(err, 'Gagal mengekspor PDF WBP'));
@@ -170,75 +180,60 @@ export function DashboardWbpPage({ isEmbedded = false }) {
 
   const d = dashboardData || {
     identitas: {
-      id: 1,
-      nama: 'Ahmad bin Zulkifli',
-      no_registrasi: 'REG-2026-0041',
-      blok_kamar: 'Blok B-04',
-      wali_pas_nama: 'Hendra Setiawan, S.H.',
-      mitra_nama: 'Kemenag Ciamis',
+      id: 0,
+      nama: '-',
+      no_registrasi: '-',
+      blok_kamar: '-',
+      perkara: '-',
+      lama_pidana: '-',
+      tgl_masuk: null,
+      tgl_ekspirasi: null,
+      status_aktif: '-',
+      wali_pas_nama: '-',
+      mitra_nama: '-',
       foto_wajah: null,
     },
     kualifikasi: {
-      kualifikasi_akhir: 2,
-      predikat_label: 'Kualifikasi 2: Memenuhi Syarat & Direkomendasikan',
-      deskripsi:
-        'Nilai telah memenuhi seluruh standar penilaian dan pengajuan berhak mendapatkan rekomendasi.',
-      status_tren: 'Meningkat (+4.2% vs TW Lalu)',
+      kualifikasi_akhir: 0,
+      predikat_label: 'Kualifikasi 0: Tidak Memenuhi Syarat',
+      deskripsi: 'Belum ada data penilaian pada periode ini.',
+      status_tren: '-',
     },
     sppn: {
-      nilai: 84.5,
-      predikat: 'Kualifikasi 1 (Memenuhi Syarat)',
-      tren: '+4.5% vs TW Lalu',
+      nilai: 0,
+      predikat: 'Kualifikasi 0 (Kurang)',
+      tren: '-',
     },
     ppks: {
-      nilai: 4.35,
-      predikat: 'Kualifikasi 2 (Sangat Baik)',
-      tren: '+0.18 vs TW Lalu',
+      nilai: 0,
+      predikat: 'Kualifikasi 0 (Kurang)',
+      tren: '-',
     },
     sppn_threshold: {
-      nilai: 84.5,
+      nilai: 0,
       threshold: 70,
-      pct_achieved: 120.7,
+      pct_achieved: 0,
     },
     ppks_threshold: {
-      nilai: 4.35,
+      nilai: 0,
       threshold: 4.0,
-      pct_achieved: 108.8,
+      pct_achieved: 0,
     },
-    pelaksanaan_line: [
-      { minggu: 'Mg 1', tw_berjalan: 92, tw_sebelumnya: 84 },
-      { minggu: 'Mg 2', tw_berjalan: 95, tw_sebelumnya: 85 },
-      { minggu: 'Mg 3', tw_berjalan: 94, tw_sebelumnya: 88 },
-      { minggu: 'Mg 4', tw_berjalan: 96, tw_sebelumnya: 86 },
-      { minggu: 'Mg 5', tw_berjalan: 95, tw_sebelumnya: 89 },
-      { minggu: 'Mg 6', tw_berjalan: 98, tw_sebelumnya: 90 },
-    ],
+    pelaksanaan_line: [],
     distribusi_pelaksanaan: [
-      { name: 'Pelaksanaan 1 (Hadir)', value: 38, pct: 95.0, color: '#10b981' },
-      { name: 'Pelaksanaan 0 (Absen)', value: 2, pct: 5.0, color: '#ef4444' },
+      { name: 'Melaksanakan', value: 0, pct: 0, color: '#10b981' },
+      { name: 'Tidak Melaksanakan', value: 0, pct: 0, color: '#ef4444' },
     ],
     sppn_benchmark: [
-      { label: 'SPPN WBP', value: 84.5, fill: '#10b981' },
-      { label: 'Rata-rata Lapas', value: 82.4, fill: '#64748b' },
+      { label: 'SPPN WBP', value: 0, fill: '#10b981' },
+      { label: 'All-WBP (Lapas)', value: 0, fill: '#64748b' },
     ],
     ppks_benchmark: [
-      { label: 'PPKS WBP', value: 4.35, fill: '#f59e0b' },
-      { label: 'Rata-rata Lapas', value: 4.12, fill: '#64748b' },
+      { label: 'PPKS WBP', value: 0, fill: '#f59e0b' },
+      { label: 'All-WBP (Lapas)', value: 0, fill: '#64748b' },
     ],
-    tabel_program_pivot: [
-      { program: 'Pembelajaran Al-Quran & Tahsin', bulan1: 12, bulan2: 12, bulan3: 11, count: 35, avg_pelaksanaan: '97.2%' },
-      { program: 'Sholat Fardhu Berjamaah', bulan1: 15, bulan2: 16, bulan3: 15, count: 46, avg_pelaksanaan: '95.8%' },
-      { program: 'Kajian Fiqih & Ibadah', bulan1: 8, bulan2: 8, bulan3: 7, count: 23, avg_pelaksanaan: '95.8%' },
-      { program: 'Bimbingan Konseling Rohani', bulan1: 6, bulan2: 6, bulan3: 6, count: 18, avg_pelaksanaan: '100.0%' },
-      { program: 'Peringatan Hari Besar Islam', bulan1: 2, bulan2: 3, bulan3: 3, count: 8, avg_pelaksanaan: '100.0%' },
-    ],
-    tabel_ppks_pivot: [
-      { dimensi: '1. Kesadaran & Praktik Ibadah', bulan1: 4.4, bulan2: 4.5, bulan3: 4.6, avg_nilai: 4.5, status: 'Baik (≥4.0)' },
-      { dimensi: '2. Pemahaman Nilai Keagamaan', bulan1: 4.2, bulan2: 4.3, bulan3: 4.4, avg_nilai: 4.3, status: 'Baik (≥4.0)' },
-      { dimensi: '3. Kedisiplinan Waktu & Aturan', bulan1: 4.1, bulan2: 4.2, bulan3: 4.3, avg_nilai: 4.2, status: 'Baik (≥4.0)' },
-      { dimensi: '4. Perilaku Keseharian & Akhlak', bulan1: 4.3, bulan2: 4.4, bulan3: 4.5, avg_nilai: 4.4, status: 'Baik (≥4.0)' },
-      { dimensi: '5. Hubungan Sosial & Toleransi', bulan1: 4.2, bulan2: 4.3, bulan3: 4.4, avg_nilai: 4.3, status: 'Baik (≥4.0)' },
-    ],
+    tabel_program_pivot: [],
+    tabel_ppks_pivot: [],
   };
 
   const isKualifikasi2 = d.kualifikasi?.kualifikasi_akhir === 2;
@@ -512,19 +507,19 @@ export function DashboardWbpPage({ isEmbedded = false }) {
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2 text-xs pt-3 border-t border-slate-100">
                     <div className="flex items-center justify-between sm:justify-start gap-2">
                       <span className="text-slate-400 font-medium">Perkara:</span>
-                      <span className="font-semibold text-slate-800 truncate">{d.identitas?.perkara || 'Narkotika / Pidana Umum'}</span>
+                      <span className="font-semibold text-slate-800 truncate">{d.identitas?.perkara || '-'}</span>
                     </div>
                     <div className="flex items-center justify-between sm:justify-start gap-2">
                       <span className="text-slate-400 font-medium">Lama Pidana:</span>
-                      <span className="font-semibold text-slate-800">{d.identitas?.lama_pidana || '5 Tahun'}</span>
+                      <span className="font-semibold text-slate-800">{d.identitas?.lama_pidana || '-'}</span>
                     </div>
                     <div className="flex items-center justify-between sm:justify-start gap-2">
                       <span className="text-slate-400 font-medium">Tgl Masuk:</span>
-                      <span className="font-semibold text-slate-800">{d.identitas?.tgl_masuk ? formatDate(d.identitas.tgl_masuk) : '12/03/2023'}</span>
+                      <span className="font-semibold text-slate-800">{d.identitas?.tgl_masuk ? formatDate(d.identitas.tgl_masuk) : '-'}</span>
                     </div>
                     <div className="flex items-center justify-between sm:justify-start gap-2">
                       <span className="text-slate-400 font-medium">Ekspirasi:</span>
-                      <span className="font-semibold text-slate-800">{d.identitas?.tgl_ekspirasi ? formatDate(d.identitas.tgl_ekspirasi) : '15/08/2028'}</span>
+                      <span className="font-semibold text-slate-800">{d.identitas?.tgl_ekspirasi ? formatDate(d.identitas.tgl_ekspirasi) : '-'}</span>
                     </div>
                     <div className="flex items-center justify-between sm:justify-start gap-2">
                       <span className="text-slate-400 font-medium">Wali PAS:</span>
@@ -698,10 +693,22 @@ export function DashboardWbpPage({ isEmbedded = false }) {
 
                 <div className="mt-3 pt-2.5 border-t border-slate-100 text-xs flex items-center justify-between">
                   <span className="text-slate-400">Status Ambang:</span>
-                  <span className="font-bold text-emerald-700 flex items-center gap-1">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    Memenuhi Syarat
-                  </span>
+                  {Number(d.sppn?.nilai) >= 70 && Number(d.ppks?.nilai) >= 4.0 ? (
+                    <span className="font-bold text-emerald-700 flex items-center gap-1">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Memenuhi Syarat
+                    </span>
+                  ) : Number(d.sppn?.nilai) >= 70 ? (
+                    <span className="font-bold text-amber-700 flex items-center gap-1">
+                      <AlertTriangle className="h-3.5 w-3.5" />
+                      Dengan Pertimbangan
+                    </span>
+                  ) : (
+                    <span className="font-bold text-rose-600 flex items-center gap-1">
+                      <XCircle className="h-3.5 w-3.5" />
+                      Belum Memenuhi
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -727,33 +734,41 @@ export function DashboardWbpPage({ isEmbedded = false }) {
                     TW Berjalan vs Komparasi TW Sebelumnya
                   </p>
                 </div>
-                <div className="h-56 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={d.pelaksanaan_line} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                      <XAxis dataKey="minggu" tick={{ fontSize: 11 }} />
-                      <YAxis domain={[70, 100]} tick={{ fontSize: 11 }} unit="%" />
-                      <Tooltip formatter={(v) => [`${v}%`, '']} />
-                      <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
-                      <Line
-                        type="monotone"
-                        dataKey="tw_berjalan"
-                        name="TW Berjalan"
-                        stroke="#10b981"
-                        strokeWidth={2.5}
-                        dot={{ r: 4, fill: '#10b981' }}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="tw_sebelumnya"
-                        name="TW Sebelumnya"
-                        stroke="#94a3b8"
-                        strokeWidth={2}
-                        strokeDasharray="4 4"
-                        dot={{ r: 3, fill: '#94a3b8' }}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
+                <div className="h-56 w-full flex items-center justify-center">
+                  {(d.pelaksanaan_line || []).length > 0 ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={d.pelaksanaan_line} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                        <XAxis dataKey="minggu" tick={{ fontSize: 11 }} />
+                        <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" />
+                        <Tooltip formatter={(v) => [`${v}%`, '']} />
+                        <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
+                        <Line
+                          type="monotone"
+                          dataKey="tw_berjalan"
+                          name="TW Berjalan"
+                          stroke="#10b981"
+                          strokeWidth={2.5}
+                          dot={{ r: 4, fill: '#10b981' }}
+                          connectNulls
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="tw_sebelumnya"
+                          name="TW Sebelumnya"
+                          stroke="#94a3b8"
+                          strokeWidth={2}
+                          strokeDasharray="4 4"
+                          dot={{ r: 3, fill: '#94a3b8' }}
+                          connectNulls
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <p className="text-xs text-slate-400 text-center px-3">
+                      Belum ada aktivitas penilaian pada periode ini
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -766,26 +781,32 @@ export function DashboardWbpPage({ isEmbedded = false }) {
                   <p className="text-[11px] text-slate-500">Hadir vs Tidak Hadir</p>
                 </div>
                 <div className="h-56 w-full flex items-center justify-center">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={d.distribusi_pelaksanaan}
-                        dataKey="value"
-                        nameKey="name"
-                        cx="50%"
-                        cy="45%"
-                        innerRadius={50}
-                        outerRadius={75}
-                        paddingAngle={3}
-                      >
-                        {d.distribusi_pelaksanaan.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip formatter={(v, name, p) => [`${v} sesi (${p.payload.pct}%)`, name]} />
-                      <Legend wrapperStyle={{ fontSize: 11, paddingTop: 4 }} />
-                    </PieChart>
-                  </ResponsiveContainer>
+                  {(d.distribusi_pelaksanaan || []).reduce((s, i) => s + Number(i.value || 0), 0) > 0 ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={d.distribusi_pelaksanaan}
+                          dataKey="value"
+                          nameKey="name"
+                          cx="50%"
+                          cy="45%"
+                          innerRadius={50}
+                          outerRadius={75}
+                          paddingAngle={3}
+                        >
+                          {d.distribusi_pelaksanaan.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.color} />
+                          ))}
+                        </Pie>
+                        <Tooltip formatter={(v, name, p) => [`${v} sesi (${p.payload.pct}%)`, name]} />
+                        <Legend wrapperStyle={{ fontSize: 11, paddingTop: 4 }} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <p className="text-xs text-slate-400 text-center px-3">
+                      Belum ada catatan sesi pada periode ini
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -878,43 +899,67 @@ export function DashboardWbpPage({ isEmbedded = false }) {
                           <th className="py-2.5 px-2 text-center">Bulan 1</th>
                           <th className="py-2.5 px-2 text-center">Bulan 2</th>
                           <th className="py-2.5 px-2 text-center">Bulan 3</th>
-                          <th className="py-2.5 px-2 text-center">Total</th>
-                          <th className="py-2.5 px-3 text-right">Kepatuhan</th>
+                          <th className="py-2.5 px-2 text-center">Hadir / Target</th>
+                          <th className="py-2.5 px-3 text-right">Capaian</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {d.tabel_program_pivot.map((p, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
-                            <td className="py-2.5 px-3 font-semibold text-slate-800">
-                              {p.program}
-                            </td>
-                            <td className="py-2.5 px-2 text-center text-slate-600 font-mono">
-                              {p.bulan1}
-                            </td>
-                            <td className="py-2.5 px-2 text-center text-slate-600 font-mono">
-                              {p.bulan2}
-                            </td>
-                            <td className="py-2.5 px-2 text-center text-slate-600 font-mono">
-                              {p.bulan3}
-                            </td>
-                            <td className="py-2.5 px-2 text-center font-bold text-slate-900 font-mono">
-                              {p.count}
-                            </td>
-                            <td className="py-2.5 px-3 text-right">
-                              <span className="rounded bg-emerald-50 px-2 py-0.5 font-bold text-emerald-700">
-                                {p.avg_pelaksanaan}
-                              </span>
+                        {(d.tabel_program_pivot || []).length === 0 ? (
+                          <tr>
+                            <td colSpan={6} className="py-6 text-center text-xs text-slate-400">
+                              Belum ada data program pada periode ini
                             </td>
                           </tr>
-                        ))}
+                        ) : (
+                          d.tabel_program_pivot.map((p, idx) => {
+                            const pctNum = Number(p.capaian_num ?? parseFloat(p.avg_pelaksanaan || 0));
+                            return (
+                              <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
+                                <td className="py-2.5 px-3 font-semibold text-slate-800">
+                                  <div>{p.program}</div>
+                                  {p.bobot ? (
+                                    <span className="text-[10px] font-medium text-slate-400">
+                                      Bobot {p.bobot}% • Target {p.target_bulanan}/bln
+                                    </span>
+                                  ) : null}
+                                </td>
+                                <td className="py-2.5 px-2 text-center text-slate-600 font-mono">
+                                  {p.bulan1}
+                                </td>
+                                <td className="py-2.5 px-2 text-center text-slate-600 font-mono">
+                                  {p.bulan2}
+                                </td>
+                                <td className="py-2.5 px-2 text-center text-slate-600 font-mono">
+                                  {p.bulan3}
+                                </td>
+                                <td className="py-2.5 px-2 text-center font-bold text-slate-900 font-mono whitespace-nowrap">
+                                  {p.count} / {p.target ?? '-'}
+                                </td>
+                                <td className="py-2.5 px-3 text-right">
+                                  <span
+                                    className={`rounded px-2 py-0.5 font-bold ${
+                                      pctNum >= 70
+                                        ? 'bg-emerald-50 text-emerald-700'
+                                        : pctNum > 0
+                                        ? 'bg-amber-50 text-amber-700'
+                                        : 'bg-slate-100 text-slate-500'
+                                    }`}
+                                  >
+                                    {p.avg_pelaksanaan}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
                       </tbody>
                     </table>
                   </div>
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                  <span>Satuan: Jumlah Kehadiran Sesi</span>
-                  <span className="font-bold text-slate-700">Tingkat Kehadiran Tinggi</span>
+                  <span>Satuan: Kehadiran (Ya) vs Target Periode</span>
+                  <span className="font-bold text-slate-700">SPPN = Σ (Ri / Targeti × Wi)</span>
                 </div>
               </div>
 
@@ -1033,7 +1078,7 @@ export function DashboardWbpPage({ isEmbedded = false }) {
               <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200">
                 <span className="text-xs text-emerald-700 font-bold uppercase">Skor SPPN</span>
                 <div className="text-2xl font-black text-emerald-900 mt-1">
-                  {formatNumber(profileDetails?.sppn_skor || d.sppn?.nilai, 1)} / 100
+                  {formatNumber(profileDetails?.ringkasan?.sppn?.avgSkor ?? d.sppn?.nilai, 1)} / 100
                 </div>
                 <p className="text-[11px] text-emerald-700 mt-0.5">Ambang batas 70 (Syarat Remisi/Integrasi)</p>
               </div>
@@ -1041,7 +1086,7 @@ export function DashboardWbpPage({ isEmbedded = false }) {
               <div className="p-3 bg-amber-50 rounded-xl border border-amber-200">
                 <span className="text-xs text-amber-700 font-bold uppercase">Skor PPKS</span>
                 <div className="text-2xl font-black text-amber-900 mt-1">
-                  {formatNumber(profileDetails?.ppks_skor || d.ppks?.nilai, 2)} / 5.00
+                  {formatNumber(profileDetails?.ringkasan?.ppks?.nilaiPpks ?? d.ppks?.nilai, 2)} / 5.00
                 </div>
                 <p className="text-[11px] text-amber-700 mt-0.5">Ambang batas 4.00 (Karakter Spiritual)</p>
               </div>
