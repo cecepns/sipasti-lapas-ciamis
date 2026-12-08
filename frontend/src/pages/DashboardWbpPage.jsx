@@ -195,18 +195,18 @@ export function DashboardWbpPage({ isEmbedded = false }) {
     },
     kualifikasi: {
       kualifikasi_akhir: 0,
-      predikat_label: 'Kualifikasi 0: Tidak Memenuhi Syarat',
+      predikat_label: 'Tidak Memenuhi Syarat',
       deskripsi: 'Belum ada data penilaian pada periode ini.',
       status_tren: '-',
     },
     sppn: {
       nilai: 0,
-      predikat: 'Kualifikasi 0 (Kurang)',
+      predikat: 'Kurang',
       tren: '-',
     },
     ppks: {
       nilai: 0,
-      predikat: 'Kualifikasi 0 (Kurang)',
+      predikat: 'Kurang',
       tren: '-',
     },
     sppn_threshold: {
@@ -460,13 +460,13 @@ export function DashboardWbpPage({ isEmbedded = false }) {
       ) : (
         <>
           {/* ========================================================================= */}
-          {/* 3. PROFIL & KUALIFIKASI WBP (Sesuai Wireframe Referensi)                  */}
+          {/* 3. PROFIL & PREDIKAT WBP                                                  */}
           {/* ========================================================================= */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
                 <User className="h-4 w-4 text-emerald-700" />
-                Profil &amp; Kualifikasi Warga Binaan
+                Profil &amp; Predikat Warga Binaan
               </h2>
               <span className="text-xs text-slate-500 font-medium">
                 {d.identitas?.nama} ({d.identitas?.no_registrasi})
@@ -534,13 +534,13 @@ export function DashboardWbpPage({ isEmbedded = false }) {
               </div>
             </div>
 
-            {/* 4 Cards Kualifikasi & Skor (Bawah Profil) */}
+            {/* 4 Cards Predikat & Skor (Bawah Profil) */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {/* Card 1: Kualifikasi */}
+              {/* Card 1: Predikat Akhir */}
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
                 <div>
                   <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-                    Perhitungan Kualifikasi Berjalan
+                    Predikat Akhir Berjalan
                   </div>
                   <div className="flex items-center gap-2">
                     <span
@@ -552,18 +552,21 @@ export function DashboardWbpPage({ isEmbedded = false }) {
                           : 'bg-rose-100 text-rose-800 border border-rose-300'
                       }`}
                     >
-                      {isKualifikasi2 ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
-                      Kualifikasi {d.kualifikasi?.kualifikasi_akhir}
+                      {isKualifikasi2 ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                      ) : isKualifikasi1 ? (
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                      ) : (
+                        <XCircle className="h-3.5 w-3.5 shrink-0" />
+                      )}
+                      {d.kualifikasi?.kualifikasi_akhir === 2
+                        ? 'Memenuhi Syarat dan Direkomendasikan'
+                        : d.kualifikasi?.kualifikasi_akhir === 1
+                        ? 'Memenuhi Syarat dengan Pertimbangan'
+                        : 'Tidak Memenuhi Syarat'}
                     </span>
                   </div>
-                  <p className="mt-2 text-sm font-bold text-slate-900 leading-snug">
-                    {d.kualifikasi?.kualifikasi_akhir === 2
-                      ? 'Direkomendasikan'
-                      : d.kualifikasi?.kualifikasi_akhir === 1
-                      ? 'Direkomendasikan dengan Pertimbangan'
-                      : 'Tidak Memenuhi Syarat'}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500 line-clamp-2">
+                  <p className="mt-2.5 text-xs text-slate-500 line-clamp-2">
                     {d.kualifikasi?.deskripsi}
                   </p>
                 </div>
@@ -602,7 +605,7 @@ export function DashboardWbpPage({ isEmbedded = false }) {
                           : 'bg-rose-100 text-rose-800'
                       }`}
                     >
-                      {d.sppn?.predikat}
+                      {Number(d.sppn?.nilai) >= 70 ? 'Baik' : 'Kurang'}
                     </span>
                   </div>
                 </div>
@@ -635,10 +638,12 @@ export function DashboardWbpPage({ isEmbedded = false }) {
                       className={`inline-block text-xs font-bold px-2 py-0.5 rounded ${
                         Number(d.ppks?.nilai) >= 4.0
                           ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-amber-100 text-amber-800'
+                          : Number(d.ppks?.nilai) >= 3.0
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-rose-100 text-rose-800'
                       }`}
                     >
-                      {d.ppks?.predikat}
+                      {Number(d.ppks?.nilai) >= 4.0 ? 'Baik' : Number(d.ppks?.nilai) >= 3.0 ? 'Cukup' : 'Kurang'}
                     </span>
                   </div>
                 </div>
@@ -865,12 +870,12 @@ export function DashboardWbpPage({ isEmbedded = false }) {
           </div>
 
           {/* ========================================================================= */}
-          {/* 5. MATRIKS CAPAIAN PROGRAM & SUB-INDIKATOR PPKS (2 Pivot Tables)           */}
+          {/* 5. MATRIKS CAPAIAN PROGRAM & PENILAIAN PPKS PER PROGRAM (2 Pivot Tables)  */}
           {/* ========================================================================= */}
           <div className="space-y-3 pt-2">
             <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
               <Layers className="h-4 w-4 text-emerald-700" />
-              Matriks Capaian Program &amp; Sub-Indikator PPKS
+              Matriks Capaian &amp; Penilaian PPKS per Program
             </h2>
 
             <div className="grid gap-4 lg:grid-cols-2">
@@ -963,16 +968,16 @@ export function DashboardWbpPage({ isEmbedded = false }) {
                 </div>
               </div>
 
-              {/* Tabel PPKS Pivot */}
+              {/* Tabel PPKS Pivot per Program */}
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                     <div>
                       <h3 className="font-extrabold text-slate-900 text-sm">
-                        Matriks 5 Sub-Indikator PPKS
+                        Matriks Penilaian PPKS per Program
                       </h3>
                       <p className="text-[11px] text-slate-500">
-                        Observasi perilaku karakter spiritual (Skala 1.00 - 5.00)
+                        Rata-rata penilaian kualitatif kepribadian per program (Skala 1.00 - 5.00)
                       </p>
                     </div>
                     <span className="rounded-lg bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800 border border-amber-200">
@@ -984,45 +989,57 @@ export function DashboardWbpPage({ isEmbedded = false }) {
                     <table className="w-full text-left text-xs">
                       <thead>
                         <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-bold">
-                          <th className="py-2.5 px-3">Sub-Indikator PPKS</th>
+                          <th className="py-2.5 px-3">Program Pembinaan</th>
                           <th className="py-2.5 px-2 text-center">Bulan 1</th>
                           <th className="py-2.5 px-2 text-center">Bulan 2</th>
                           <th className="py-2.5 px-2 text-center">Bulan 3</th>
                           <th className="py-2.5 px-2 text-center">Rata-rata</th>
-                          <th className="py-2.5 px-3 text-right">Status</th>
+                          <th className="py-2.5 px-3 text-right">Predikat</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {d.tabel_ppks_pivot.map((dim, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
-                            <td className="py-2.5 px-3 font-semibold text-slate-800">
-                              {dim.dimensi}
-                            </td>
-                            <td className="py-2.5 px-2 text-center font-mono text-slate-600">
-                              {formatNumber(dim.bulan1, 1)}
-                            </td>
-                            <td className="py-2.5 px-2 text-center font-mono text-slate-600">
-                              {formatNumber(dim.bulan2, 1)}
-                            </td>
-                            <td className="py-2.5 px-2 text-center font-mono text-slate-600">
-                              {formatNumber(dim.bulan3, 1)}
-                            </td>
-                            <td className="py-2.5 px-2 text-center font-mono font-bold text-slate-900">
-                              {formatNumber(dim.avg_nilai, 2)}
-                            </td>
-                            <td className="py-2.5 px-3 text-right">
-                              <span
-                                className={`rounded px-2 py-0.5 font-bold ${
-                                  Number(dim.avg_nilai) >= 4.0
-                                    ? 'bg-emerald-50 text-emerald-700'
-                                    : 'bg-amber-50 text-amber-700'
-                                }`}
-                              >
-                                {dim.status}
-                              </span>
+                        {(d.tabel_ppks_pivot || []).length === 0 ? (
+                          <tr>
+                            <td colSpan={6} className="py-6 text-center text-xs text-slate-400">
+                              Belum ada data penilaian PPKS pada periode ini
                             </td>
                           </tr>
-                        ))}
+                        ) : (
+                          d.tabel_ppks_pivot.map((dim, idx) => (
+                            <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
+                              <td className="py-2.5 px-3 font-semibold text-slate-800">
+                                {dim.dimensi}
+                              </td>
+                              <td className="py-2.5 px-2 text-center font-mono text-slate-600">
+                                {formatNumber(dim.bulan1, 1)}
+                              </td>
+                              <td className="py-2.5 px-2 text-center font-mono text-slate-600">
+                                {formatNumber(dim.bulan2, 1)}
+                              </td>
+                              <td className="py-2.5 px-2 text-center font-mono text-slate-600">
+                                {formatNumber(dim.bulan3, 1)}
+                              </td>
+                              <td className="py-2.5 px-2 text-center font-mono font-bold text-slate-900">
+                                {formatNumber(dim.avg_nilai, 2)}
+                              </td>
+                              <td className="py-2.5 px-3 text-right">
+                                <span
+                                  className={`rounded px-2 py-0.5 font-bold ${
+                                    Number(dim.avg_nilai) === 0
+                                      ? 'bg-slate-100 text-slate-500'
+                                      : Number(dim.avg_nilai) >= 4.0
+                                      ? 'bg-emerald-50 text-emerald-700'
+                                      : Number(dim.avg_nilai) >= 3.0
+                                      ? 'bg-amber-50 text-amber-700'
+                                      : 'bg-rose-50 text-rose-700'
+                                  }`}
+                                >
+                                  {dim.status}
+                                </span>
+                              </td>
+                            </tr>
+                          ))
+                        )}
                       </tbody>
                     </table>
                   </div>

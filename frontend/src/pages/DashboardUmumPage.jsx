@@ -167,9 +167,9 @@ export function DashboardUmumPage({ isEmbedded = false }) {
       { name: 'Tidak Melaksanakan', count: 0, pct: 0, color: '#ef4444' },
     ],
     sebaran_predikat: [
-      { name: 'Direkomendasikan (Kual 2)', count: 0, pct: 0, color: '#10b981' },
-      { name: 'Direkomendasikan dengan Pertimbangan (Kual 1)', count: 0, pct: 0, color: '#f59e0b' },
-      { name: 'Tidak Memenuhi Syarat (Kual 0)', count: 0, pct: 0, color: '#ef4444' },
+      { name: 'Memenuhi Syarat dan Direkomendasikan', count: 0, pct: 0, color: '#10b981' },
+      { name: 'Memenuhi Syarat dengan Pertimbangan', count: 0, pct: 0, color: '#f59e0b' },
+      { name: 'Tidak Memenuhi Syarat', count: 0, pct: 0, color: '#ef4444' },
     ],
     pelaksanaan_line: [],
     pelaksanaan_trend: 'Belum ada data',
@@ -358,9 +358,9 @@ export function DashboardUmumPage({ isEmbedded = false }) {
             />
           </div>
 
-          {/* Pilih Kualifikasi Akhir */}
+          {/* Pilih Predikat Akhir */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">Pilih Kualifikasi Akhir</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1.5">Pilih Predikat Akhir</label>
             <SelectInput
               options={KUALIFIKASI_AKHIR_OPTIONS}
               value={selectedKualifikasi}
@@ -539,12 +539,12 @@ export function DashboardUmumPage({ isEmbedded = false }) {
           </div>
 
           {/* ========================================================================= */}
-          {/* 4. SEBARAN KUALIFIKASI & TREN PELAKSANAAN                                 */}
+          {/* 4. SEBARAN PREDIKAT & TREN PELAKSANAAN                                    */}
           {/* ========================================================================= */}
           <div className="space-y-3 pt-2">
             <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
               <PieChartIcon className="h-4 w-4 text-emerald-700" />
-              Sebaran Kualifikasi &amp; Tren Aktivitas
+              Sebaran Predikat &amp; Tren Aktivitas
             </h2>
 
             <div className="grid gap-4 lg:grid-cols-12">
@@ -597,8 +597,8 @@ export function DashboardUmumPage({ isEmbedded = false }) {
               {/* 2. Sebaran Predikat (Donut) */}
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-4 flex flex-col justify-between">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Sebaran Predikat Kualifikasi</h3>
-                  <p className="text-[11px] text-slate-400">Direkomendasikan, Direkomendasikan dengan Pertimbangan, Tidak Memenuhi Syarat</p>
+                  <h3 className="text-sm font-bold text-slate-900">Sebaran Predikat Akhir</h3>
+                  <p className="text-[11px] text-slate-400">Memenuhi Syarat &amp; Direkomendasikan, Dengan Pertimbangan, Tidak Memenuhi Syarat</p>
                   <div className="h-44 mt-2 flex items-center justify-center">
                     {totalPredikatChart > 0 ? (
                       <ResponsiveContainer width="100%" height="100%">
@@ -713,13 +713,13 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                   </div>
                   <div className="flex items-center gap-2 text-[10px] font-bold">
                     <span className="flex items-center gap-1 text-emerald-700">
-                      <span className="h-2 w-2 rounded-full bg-emerald-500" /> Kual 2
+                      <span className="h-2 w-2 rounded-full bg-emerald-500" /> Direkomendasikan
                     </span>
                     <span className="flex items-center gap-1 text-amber-700">
-                      <span className="h-2 w-2 rounded-full bg-amber-500" /> Kual 1
+                      <span className="h-2 w-2 rounded-full bg-amber-500" /> Pertimbangan
                     </span>
                     <span className="flex items-center gap-1 text-rose-700">
-                      <span className="h-2 w-2 rounded-full bg-rose-500" /> Kual 0
+                      <span className="h-2 w-2 rounded-full bg-rose-500" /> Tidak Memenuhi
                     </span>
                   </div>
                 </div>

@@ -417,9 +417,9 @@ export async function exportRekapPeriodikPdf(rows, period = 'triwulan', filters 
         'Jumlah WBP',
         'x̄ % Pelaksanaan',
         'x̄ Nilai SPPN',
-        'x̄ Kualifikasi SPPN',
+        'Predikat SPPN',
         'x̄ Nilai PPKS',
-        'x̄ Kualifikasi PPKS',
+        'Predikat PPKS',
       ],
     ],
     body: rows.map((r, idx) => [
@@ -428,9 +428,9 @@ export async function exportRekapPeriodikPdf(rows, period = 'triwulan', filters 
       `${r.wbp_dinilai} WBP`,
       `${r.pelaksanaan_pct ?? (r.total_penilaian > 0 ? Math.round(((r.sppn_ya + r.ppks_ya) / r.total_penilaian) * 100) : 0)}%`,
       r.rata_sppn || '-',
-      r.kualifikasi_sppn || (r.rata_sppn >= 70 ? '1' : '0'),
+      ['Baik', 'Kurang', '-'].includes(r.kualifikasi_sppn) ? r.kualifikasi_sppn : (r.rata_sppn >= 70 ? 'Baik' : 'Kurang'),
       r.rata_ppks || '-',
-      r.kualifikasi_ppks || (r.rata_ppks >= 4.0 ? '2' : r.rata_ppks >= 3.0 ? '1' : '0'),
+      ['Baik', 'Cukup', 'Kurang', '-'].includes(r.kualifikasi_ppks) ? r.kualifikasi_ppks : (r.rata_ppks >= 4.0 ? 'Baik' : r.rata_ppks >= 3.0 ? 'Cukup' : 'Kurang'),
     ]),
   });
 
@@ -496,7 +496,7 @@ export async function exportWbpRankingPdf(rows, filters = {}) {
         '% Pelaksanaan',
         'SPPN (Utama)',
         'PPKS (Skala 1-5)',
-        'Kualifikasi Akhir',
+        'Predikat Akhir',
         'Face ID',
       ],
     ],
@@ -507,9 +507,9 @@ export async function exportWbpRankingPdf(rows, filters = {}) {
       r.wali_pas_nama || '-',
       r.mitra_nama || '-',
       `${r.pelaksanaan_pct ?? (r.total_penilaian > 0 ? Math.round(((r.jumlah_ya || 0) / r.total_penilaian) * 100) : 0)}%`,
-      `${r.sppn_skor ?? 0} (Kualifikasi ${r.sppn_kualifikasi ?? (r.sppn_skor >= 70 ? '1' : '0')})`,
-      `${r.ppks_skor ?? 0} (Kualifikasi ${r.ppks_kualifikasi ?? (r.ppks_skor >= 4.0 ? '2' : r.ppks_skor >= 3.0 ? '1' : '0')})`,
-      r.rekomendasi?.label || (r.kualifikasi_akhir === 2 ? 'Direkomendasikan' : r.kualifikasi_akhir === 1 ? 'Direkomendasikan dengan Pertimbangan' : 'Tidak Memenuhi Syarat'),
+      `${r.sppn_skor ?? 0} (${r.sppn_skor >= 70 ? 'Baik' : 'Kurang'})`,
+      `${r.ppks_skor ?? 0} (${r.ppks_skor >= 4.0 ? 'Baik' : r.ppks_skor >= 3.0 ? 'Cukup' : 'Kurang'})`,
+      r.rekomendasi?.label || (r.kualifikasi_akhir === 2 ? 'Memenuhi Syarat dan Direkomendasikan' : r.kualifikasi_akhir === 1 ? 'Memenuhi Syarat dengan Pertimbangan' : 'Tidak Memenuhi Syarat'),
       `${r.absensi_face_verified ?? 0}/${r.total_absensi ?? 0}`,
     ]),
   });
@@ -541,9 +541,9 @@ export async function exportProgramSummaryPdf(rows, filters = {}) {
         'Target',
         'x̄ % Pelaksanaan',
         'x̄ Nilai SPPN',
-        'x̄ Kualifikasi SPPN',
+        'Predikat SPPN',
         'x̄ Nilai PPKS',
-        'x̄ Kualifikasi PPKS',
+        'Predikat PPKS',
       ],
     ],
     body: rows.map((r, idx) => [
@@ -554,9 +554,9 @@ export async function exportProgramSummaryPdf(rows, filters = {}) {
       `${r.target || r.target_bulanan || 0} sesi`,
       `${r.pelaksanaan_pct ?? r.rasio_pelaksanaan ?? 0}%`,
       r.rata_sppn ?? '-',
-      r.kualifikasi_sppn ?? (r.rata_sppn >= 70 ? '1' : '0'),
+      r.rata_sppn >= 70 ? 'Baik' : 'Kurang',
       r.rata_ppks ?? '-',
-      r.kualifikasi_ppks ?? (r.rata_ppks >= 4.0 ? '2' : r.rata_ppks >= 3.0 ? '1' : '0'),
+      r.rata_ppks >= 4.0 ? 'Baik' : r.rata_ppks >= 3.0 ? 'Cukup' : 'Kurang',
     ]),
   });
 
@@ -586,8 +586,8 @@ export async function exportAsesorSummaryPdf(rows, filters = {}) {
         'Instansi',
         'Jumlah WBP Dibina',
         'x̄ % Pelaksanaan',
-        'x̄ Kualifikasi SPPN',
-        'x̄ Kualifikasi PPKS',
+        'Predikat SPPN',
+        'Predikat PPKS',
       ],
     ],
     body: rows.map((r, idx) => [
@@ -597,8 +597,8 @@ export async function exportAsesorSummaryPdf(rows, filters = {}) {
       r.instansi || '-',
       `${r.total_wbp_dibina ?? (r.role === 'wali_pas' ? r.total_wbp_binaan : r.wbp_dinilai) ?? 0} WBP`,
       `${r.pelaksanaan_pct ?? r.rasio_ya ?? 0}%`,
-      r.kualifikasi_sppn ?? (r.rata_skor >= 70 ? '1' : '0'),
-      r.kualifikasi_ppks ?? (r.rata_karakter >= 4.0 ? '2' : r.rata_karakter >= 3.0 ? '1' : '0'),
+      ['Baik', 'Kurang', '-'].includes(r.kualifikasi_sppn) ? r.kualifikasi_sppn : (r.total_penilaian > 0 ? (r.rata_skor >= 70 ? 'Baik' : 'Kurang') : '-'),
+      ['Baik', 'Cukup', 'Kurang', '-'].includes(r.kualifikasi_ppks) ? r.kualifikasi_ppks : (r.total_penilaian > 0 && r.rata_karakter > 0 ? (r.rata_karakter >= 4.0 ? 'Baik' : r.rata_karakter >= 3.0 ? 'Cukup' : 'Kurang') : '-'),
     ]),
   });
 

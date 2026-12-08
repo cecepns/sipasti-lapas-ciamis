@@ -24,19 +24,19 @@ export const REKOMENDASI_RULES = [
   {
     code: 'direkomendasikan',
     kualifikasiAkhir: 2,
-    label: 'Direkomendasikan',
-    shortLabel: 'Direkomendasikan',
+    label: 'Memenuhi Syarat dan Direkomendasikan',
+    shortLabel: 'Memenuhi Syarat dan Direkomendasikan',
     color: 'emerald',
-    syarat: 'Kualifikasi SPPN Baik (>= 70) DAN Kualifikasi PPKS Baik (>= 4.0)',
+    syarat: 'Predikat SPPN Baik (>= 70) DAN Predikat PPKS Baik (>= 4.0)',
     arti: 'Nilai telah memenuhi seluruh standar penilaian dan pengajuan berhak mendapatkan rekomendasi.',
   },
   {
     code: 'direkomendasikan_dengan_catatan',
     kualifikasiAkhir: 1,
-    label: 'Direkomendasikan dengan Pertimbangan',
-    shortLabel: 'Direkomendasikan dengan Pertimbangan',
+    label: 'Memenuhi Syarat dengan Pertimbangan',
+    shortLabel: 'Memenuhi Syarat dengan Pertimbangan',
     color: 'amber',
-    syarat: 'Kualifikasi SPPN Baik (>= 70), namun nilai PPKS berada pada kategori Cukup/Kurang (< 4.0)',
+    syarat: 'Predikat SPPN Baik (>= 70), namun nilai PPKS berada pada kategori Cukup/Kurang (< 4.0)',
     arti: 'Memenuhi syarat dasar penilaian dan berhak mendapatkan rekomendasi, namun dengan pertimbangan dan catatan khusus.',
   },
   {
@@ -45,7 +45,7 @@ export const REKOMENDASI_RULES = [
     label: 'Tidak Memenuhi Syarat',
     shortLabel: 'Tidak Memenuhi Syarat',
     color: 'rose',
-    syarat: 'Akumulasi nilai SPPN < 70 (Kualifikasi SPPN 0)',
+    syarat: 'Akumulasi nilai SPPN < 70 (Predikat SPPN Kurang)',
     arti: 'Nilai belum memenuhi syarat dasar penilaian. Pengajuan tidak mendapatkan rekomendasi.',
   },
 ];
@@ -65,10 +65,10 @@ export const TREND_OPTIONS = [
 ];
 
 export const KUALIFIKASI_AKHIR_OPTIONS = [
-  { value: 'all', label: 'Semua Kualifikasi' },
-  { value: '2', label: 'Kualifikasi 2: Direkomendasikan' },
-  { value: '1', label: 'Kualifikasi 1: Direkomendasikan dengan Pertimbangan' },
-  { value: '0', label: 'Kualifikasi 0: Tidak Memenuhi Syarat' },
+  { value: 'all', label: 'Semua Predikat' },
+  { value: '2', label: 'Memenuhi Syarat dan Direkomendasikan' },
+  { value: '1', label: 'Memenuhi Syarat dengan Pertimbangan' },
+  { value: '0', label: 'Tidak Memenuhi Syarat' },
 ];
 
 export const TIPE_ASESOR_OPTIONS = [

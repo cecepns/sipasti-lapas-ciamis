@@ -44,6 +44,31 @@ const AGAMA_OPTIONS = [
   { value: 'Konghucu', label: 'Konghucu' },
 ];
 
+const BLOK_OPTIONS = [
+  { value: 'Blok A', label: 'Blok A' },
+  { value: 'Blok B', label: 'Blok B' },
+];
+
+const KAMAR_OPTIONS = Array.from({ length: 22 }, (_, idx) => {
+  const num = String(idx + 1);
+  return { value: num, label: `Kamar ${num}` };
+});
+
+function parseBlokKamar(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return { blok: null, kamar: null };
+
+  const blokMatch = text.match(/BLOK\s*([AB])/i) || text.match(/^\s*([AB])\s*(?:\/|-|$)/i);
+  const blokVal = blokMatch ? `Blok ${blokMatch[1].toUpperCase()}` : null;
+  const blok = BLOK_OPTIONS.find((opt) => opt.value === blokVal) || null;
+
+  const kamarMatch = text.match(/KAMAR\s*0*(\d+)/i) || text.match(/\/\s*0*(\d+)/) || text.match(/\b0*(\d{1,2})\b/);
+  const kamarNum = kamarMatch ? String(parseInt(kamarMatch[1], 10)) : null;
+  const kamar = KAMAR_OPTIONS.find((opt) => opt.value === kamarNum) || null;
+
+  return { blok, kamar };
+}
+
 const EMPTY_FORM = {
   id: null,
   no_registrasi: '',
@@ -52,7 +77,8 @@ const EMPTY_FORM = {
   tempat_lahir: '',
   tanggal_lahir: null,
   agama: AGAMA_OPTIONS[0],
-  blok_kamar: '',
+  blok: null,
+  kamar: null,
   perkara: '',
   lama_pidana: '',
   tanggal_masuk: null,
@@ -127,6 +153,7 @@ export function WbpPage() {
   };
 
   const openEdit = (item) => {
+    const { blok, kamar } = parseBlokKamar(item.blok_kamar);
     setForm({
       id: item.id,
       no_registrasi: item.no_registrasi || '',
@@ -135,7 +162,8 @@ export function WbpPage() {
       tempat_lahir: item.tempat_lahir || '',
       tanggal_lahir: item.tanggal_lahir ? new Date(item.tanggal_lahir) : null,
       agama: AGAMA_OPTIONS.find((a) => a.value === item.agama) || AGAMA_OPTIONS[0],
-      blok_kamar: item.blok_kamar || '',
+      blok,
+      kamar,
       perkara: item.perkara || '',
       lama_pidana: item.lama_pidana || '',
       tanggal_masuk: item.tanggal_masuk ? new Date(item.tanggal_masuk) : null,
@@ -153,8 +181,12 @@ export function WbpPage() {
     if (!form.no_registrasi.trim() || !form.nama.trim()) {
       return toast.error('No. Registrasi dan Nama WBP wajib diisi');
     }
+    if ((form.blok && !form.kamar) || (!form.blok && form.kamar)) {
+      return toast.error('Pilih Blok dan Kamar secara lengkap');
+    }
     setSaving(true);
     try {
+      const blokKamarStr = form.blok && form.kamar ? `${form.blok.value} / Kamar ${form.kamar.value}` : '';
       const fd = new FormData();
       fd.append('no_registrasi', form.no_registrasi.trim());
       fd.append('nama', form.nama.trim());
@@ -162,7 +194,7 @@ export function WbpPage() {
       fd.append('tempat_lahir', form.tempat_lahir || '');
       if (form.tanggal_lahir) fd.append('tanggal_lahir', toIsoDate(form.tanggal_lahir));
       fd.append('agama', form.agama?.value || 'Islam');
-      fd.append('blok_kamar', form.blok_kamar || '');
+      fd.append('blok_kamar', blokKamarStr);
       fd.append('perkara', form.perkara || '');
       fd.append('lama_pidana', form.lama_pidana || '');
       if (form.tanggal_masuk) fd.append('tanggal_masuk', toIsoDate(form.tanggal_masuk));
@@ -484,7 +516,7 @@ export function WbpPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Agama</label>
               <SelectInput
@@ -496,16 +528,6 @@ export function WbpPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Blok / Kamar</label>
-              <input
-                type="text"
-                value={form.blok_kamar}
-                onChange={(e) => setForm({ ...form, blok_kamar: e.target.value })}
-                placeholder="Blok A / Kamar 01"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-              />
-            </div>
-            <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Status Pembinaan</label>
               <SelectInput
                 options={STATUS_OPTIONS}
@@ -513,6 +535,31 @@ export function WbpPage() {
                 onChange={(v) => setForm({ ...form, status: v })}
                 isClearable={false}
                 isSearchable={false}
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Blok</label>
+              <SelectInput
+                options={BLOK_OPTIONS}
+                value={form.blok}
+                onChange={(v) => setForm({ ...form, blok: v })}
+                isClearable={true}
+                isSearchable={false}
+                placeholder="Pilih Blok (A / B)..."
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Kamar</label>
+              <SelectInput
+                options={KAMAR_OPTIONS}
+                value={form.kamar}
+                onChange={(v) => setForm({ ...form, kamar: v })}
+                isClearable={true}
+                isSearchable={true}
+                placeholder="Pilih Kamar (1 - 22)..."
               />
             </div>
           </div>

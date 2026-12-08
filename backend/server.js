@@ -181,7 +181,7 @@ function evaluateSppnPpks(assessments = [], options = {}) {
 
     const memenuhi = count > 0 && avgSkor >= PASSING_THRESHOLD;
     const kualifikasi = memenuhi ? '1' : '0';
-    const kualifikasiLabel = memenuhi ? 'Baik (1)' : 'Kurang (0)';
+    const kualifikasiLabel = count === 0 ? 'Belum Dinilai' : memenuhi ? 'Baik' : 'Kurang';
     const rasioPelaksanaan = count > 0 ? Number(((ya / count) * 100).toFixed(1)) : 0;
     return { count, ya, tidak, avgSkor, memenuhi, kualifikasi, kualifikasiLabel, rasioPelaksanaan };
   };
@@ -200,15 +200,15 @@ function evaluateSppnPpks(assessments = [], options = {}) {
       ? Math.min(100, Number((list.reduce((sum, a) => sum + Number(a.skor_akhir || 0), 0) / count).toFixed(2)))
       : 0;
     const nilaiPpks = avgKarakter > 0 ? avgKarakter : (avgSkor > 0 ? Number((avgSkor / 20).toFixed(2)) : 0);
-    // Skala PPKS 1.00 - 5.00: >= 4.00 = 2 (Baik), 3.00 - 3.99 = 1 (Cukup), < 3.00 = 0 (Kurang)
+    // Skala PPKS 1.00 - 5.00: >= 4.00 = Baik, 3.00 - 3.99 = Cukup, < 3.00 = Kurang
     let kualifikasi = '0';
-    let kualifikasiLabel = 'Kurang (0)';
+    let kualifikasiLabel = count === 0 ? 'Belum Dinilai' : 'Kurang';
     if (nilaiPpks >= 4.0) {
       kualifikasi = '2';
-      kualifikasiLabel = 'Baik (2)';
+      kualifikasiLabel = 'Baik';
     } else if (nilaiPpks >= 3.0) {
       kualifikasi = '1';
-      kualifikasiLabel = 'Cukup (1)';
+      kualifikasiLabel = 'Cukup';
     }
     const memenuhi = count > 0 && nilaiPpks >= 4.0;
     const rasioPelaksanaan = count > 0 ? Number(((ya / count) * 100).toFixed(1)) : 0;
@@ -224,14 +224,11 @@ function evaluateSppnPpks(assessments = [], options = {}) {
     ppks.avgKarakter = 0;
     ppks.avgSkor = 0;
     ppks.kualifikasi = '0';
-    ppks.kualifikasiLabel = 'Kurang (0)';
+    ppks.kualifikasiLabel = 'Kurang';
     ppks.memenuhi = false;
   }
 
-  // Evaluasi Kualifikasi Akhir (Sesuai PDF Dokumen Resmi):
-  // Kualifikasi Akhir = 2: Memenuhi Syarat dan Direkomendasikan (SPPN >= 70 & PPKS >= 4.0)
-  // Kualifikasi Akhir = 1: Memenuhi Syarat dengan Pertimbangan (SPPN >= 70, PPKS < 4.0 / belum dinilai)
-  // Kualifikasi Akhir = 0: Tidak Memenuhi Syarat (SPPN < 70)
+  // Evaluasi Predikat Akhir (internal code 2 / 1 / 0 -> Predikat Akhir untuk user):
   let kualifikasiAkhir = 0;
   let rekomendasi;
 
@@ -240,8 +237,8 @@ function evaluateSppnPpks(assessments = [], options = {}) {
     rekomendasi = {
       code: 'direkomendasikan',
       kualifikasiAkhir: 2,
-      label: 'Direkomendasikan',
-      shortLabel: 'Direkomendasikan',
+      label: 'Memenuhi Syarat dan Direkomendasikan',
+      shortLabel: 'Memenuhi Syarat dan Direkomendasikan',
       color: 'emerald',
       deskripsi: 'Nilai telah memenuhi seluruh standar penilaian dan pengajuan berhak mendapatkan rekomendasi.',
       keterangan: `Nilai utama SPPN (${sppn.avgSkor}) dan PPKS (${ppks.nilaiPpks} / 5) memenuhi seluruh standar rekomendasi.`,
@@ -251,8 +248,8 @@ function evaluateSppnPpks(assessments = [], options = {}) {
     rekomendasi = {
       code: 'direkomendasikan_dengan_catatan',
       kualifikasiAkhir: 1,
-      label: 'Direkomendasikan dengan Pertimbangan',
-      shortLabel: 'Direkomendasikan dengan Pertimbangan',
+      label: 'Memenuhi Syarat dengan Pertimbangan',
+      shortLabel: 'Memenuhi Syarat dengan Pertimbangan',
       color: 'amber',
       deskripsi: 'Memenuhi syarat dasar penilaian dan berhak mendapatkan rekomendasi, namun dengan pertimbangan dan catatan khusus.',
       keterangan:
@@ -279,11 +276,11 @@ function evaluateSppnPpks(assessments = [], options = {}) {
   return {
     sppn: {
       ...sppn,
-      status: sppn.count === 0 ? 'Belum Dinilai' : sppn.memenuhi ? 'Memenuhi Syarat' : 'Belum Memenuhi Syarat',
+      status: sppn.count === 0 ? 'Belum Dinilai' : sppn.memenuhi ? 'Baik' : 'Kurang',
     },
     ppks: {
       ...ppks,
-      status: ppks.count === 0 ? 'Belum Dinilai' : ppks.memenuhi ? 'Baik (2)' : ppks.kualifikasi === '1' ? 'Cukup (1)' : 'Kurang (0)',
+      status: ppks.count === 0 ? 'Belum Dinilai' : ppks.memenuhi ? 'Baik' : ppks.kualifikasi === '1' ? 'Cukup' : 'Kurang',
     },
     kualifikasiAkhir,
     rekomendasi,
@@ -2694,19 +2691,19 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
       ],
       sebaran_predikat: [
         {
-          name: 'Direkomendasikan (Kual 2)',
+          name: 'Memenuhi Syarat dan Direkomendasikan',
           count: kual2Count,
           pct: totalFilteredWbp > 0 ? Number(((kual2Count / totalFilteredWbp) * 100).toFixed(1)) : 0,
           color: '#10b981',
         },
         {
-          name: 'Direkomendasikan dengan Pertimbangan (Kual 1)',
+          name: 'Memenuhi Syarat dengan Pertimbangan',
           count: kual1Count,
           pct: totalFilteredWbp > 0 ? Number(((kual1Count / totalFilteredWbp) * 100).toFixed(1)) : 0,
           color: '#f59e0b',
         },
         {
-          name: 'Tidak Memenuhi Syarat (Kual 0)',
+          name: 'Tidak Memenuhi Syarat',
           count: kual0Count,
           pct: totalFilteredWbp > 0 ? Number(((kual0Count / totalFilteredWbp) * 100).toFixed(1)) : 0,
           color: '#ef4444',
@@ -2730,10 +2727,10 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
         kualifikasi: kual,
         predikat:
           kual === 2
-            ? 'Kualifikasi 2: Direkomendasikan'
+            ? 'Memenuhi Syarat dan Direkomendasikan'
             : kual === 1
-            ? 'Kualifikasi 1: Direkomendasikan dengan Pertimbangan'
-            : 'Kualifikasi 0: Tidak Memenuhi Syarat',
+            ? 'Memenuhi Syarat dengan Pertimbangan'
+            : 'Tidak Memenuhi Syarat',
         color: kual === 2 ? '#10b981' : kual === 1 ? '#f59e0b' : '#ef4444',
       };
     });
@@ -3117,18 +3114,18 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
       },
       kualifikasi: {
         kualifikasi_akhir: kualVal,
-        predikat_label: kualVal === 2 ? 'Kualifikasi 2: Direkomendasikan' : kualVal === 1 ? 'Kualifikasi 1: Direkomendasikan dengan Pertimbangan' : 'Kualifikasi 0: Tidak Memenuhi Syarat',
+        predikat_label: kualVal === 2 ? 'Memenuhi Syarat dan Direkomendasikan' : kualVal === 1 ? 'Memenuhi Syarat dengan Pertimbangan' : 'Tidak Memenuhi Syarat',
         deskripsi: kualVal === 2 ? 'Nilai telah memenuhi seluruh standar penilaian dan pengajuan berhak mendapatkan rekomendasi.' : kualVal === 1 ? 'Memenuhi syarat dasar penilaian dan berhak mendapatkan rekomendasi, namun dengan pertimbangan dan catatan khusus.' : 'Nilai belum memenuhi syarat dasar penilaian. Pengajuan tidak mendapatkan rekomendasi.',
         status_tren: kualTrenText,
       },
       sppn: {
         nilai: sppnVal,
-        predikat: sppnVal >= 70 ? 'Kualifikasi 1 (Baik)' : 'Kualifikasi 0 (Kurang)',
+        predikat: sppnVal >= 70 ? 'Baik' : 'Kurang',
         tren: sppnTrenText,
       },
       ppks: {
         nilai: ppksVal,
-        predikat: ppksVal >= 4.0 ? 'Kualifikasi 2 (Baik)' : ppksVal >= 3.0 ? 'Kualifikasi 1 (Cukup)' : 'Kualifikasi 0 (Kurang)',
+        predikat: ppksVal >= 4.0 ? 'Baik' : ppksVal >= 3.0 ? 'Cukup' : 'Kurang',
         tren: ppksTrenText,
       },
       sppn_threshold: {
@@ -3232,30 +3229,21 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
         });
       })(),
       tabel_ppks_pivot: (() => {
-        const twMonthsMap = {
-          'TW-I': [1, 2, 3], 'TW-1': [1, 2, 3],
-          'TW-II': [4, 5, 6], 'TW-2': [4, 5, 6],
-          'TW-III': [7, 8, 9], 'TW-3': [7, 8, 9],
-          'TW-IV': [10, 11, 12], 'TW-4': [10, 11, 12],
-        };
-        const twKey = String(triwulan || 'TW-IV').toUpperCase();
-        const [m1, m2, m3] = twMonthsMap[twKey] || [10, 11, 12];
-        const dims = [
-          { key: 'sub_ibadah', label: '1. Kesadaran & Praktik Ibadah' },
-          { key: 'sub_pemahaman', label: '2. Pemahaman Nilai Keagamaan' },
-          { key: 'sub_kedisiplinan', label: '3. Kedisiplinan Waktu & Aturan' },
-          { key: 'sub_akhlak', label: '4. Perilaku Keseharian & Akhlak' },
-          { key: 'sub_sosial', label: '5. Hubungan Sosial & Toleransi' },
-        ];
-        return dims.map((dim) => {
+        const [m1, m2, m3] = curMeta.months;
+        const progSubset = program_id
+          ? activePrograms.filter((p) => Number(p.id) === parseInt(program_id, 10))
+          : activePrograms;
+
+        return progSubset.map((prog) => {
+          const pLogs = targetWbpAssessments.filter((a) => Number(a.program_id) === Number(prog.id));
           const vals = { b1: [], b2: [], b3: [], all: [] };
-          for (const a of targetWbpAssessments) {
+          for (const a of pLogs) {
             if (a.pelaksanaan === 'Tidak' || a.nilai_karakter == null) continue;
-            const raw = a[dim.key] != null ? Number(a[dim.key]) : Number(a.nilai_karakter);
+            const raw = Number(a.nilai_karakter);
             if (!Number.isFinite(raw) || raw < 1 || raw > 5) continue;
             vals.all.push(raw);
             const d = new Date(a.tanggal);
-            const mon = isNaN(d.getTime()) ? 0 : d.getMonth() + 1;
+            const mon = Number.isNaN(d.getTime()) ? 0 : d.getMonth() + 1;
             if (mon === m1) vals.b1.push(raw);
             else if (mon === m2) vals.b2.push(raw);
             else if (mon === m3) vals.b3.push(raw);
@@ -3263,12 +3251,14 @@ app.get('/api/dashboard/wbp', authenticate, async (req, res, next) => {
           const avg = (arr) => (arr.length ? Number((arr.reduce((s, v) => s + v, 0) / arr.length).toFixed(2)) : 0);
           const avgAll = sppnVal === 0 ? 0 : avg(vals.all);
           return {
-            dimensi: dim.label,
+            program_id: prog.id,
+            dimensi: prog.nama_program,
+            bobot: Number(prog.bobot || 0),
             bulan1: sppnVal === 0 ? 0 : avg(vals.b1),
             bulan2: sppnVal === 0 ? 0 : avg(vals.b2),
             bulan3: sppnVal === 0 ? 0 : avg(vals.b3),
             avg_nilai: avgAll,
-            status: avgAll === 0 ? '-' : avgAll >= 4.0 ? 'Baik (≥4.0)' : 'Cukup (<4.0)',
+            status: avgAll === 0 ? '-' : avgAll >= 4.0 ? 'Baik' : avgAll >= 3.0 ? 'Cukup' : 'Kurang',
           };
         });
       })(),
@@ -3620,8 +3610,8 @@ app.get('/api/dashboard/asesor', authenticate, async (req, res, next) => {
       const wbpDibina = Number(r.total_wbp_binaan || 0) > 0 ? Number(r.total_wbp_binaan) : Number(r.wbp_dinilai || 0);
       const rataSkor = Number(r.rata_skor || 0);
       const rataKarakter = Number(r.rata_karakter || 0);
-      const kualifikasiSppn = rataSkor >= 70 ? '1' : (total > 0 ? '0' : '-');
-      const kualifikasiPpks = rataKarakter >= 4.0 ? '2' : (rataKarakter >= 3.0 ? '1' : (total > 0 ? '0' : '-'));
+      const kualifikasiSppn = total > 0 ? (rataSkor >= 70 ? 'Baik' : 'Kurang') : '-';
+      const kualifikasiPpks = total > 0 && rataKarakter > 0 ? (rataKarakter >= 4.0 ? 'Baik' : rataKarakter >= 3.0 ? 'Cukup' : 'Kurang') : '-';
 
       return {
         ...r,
@@ -3778,9 +3768,9 @@ app.get('/api/reports/rekap-periodik', authenticate, async (req, res, next) => {
       const rataSppn = wbpList.length > 0
         ? Number((wbpList.reduce((s, w) => s + Number(w.sppn || 0), 0) / wbpList.length).toFixed(2))
         : Number(b.rata_sppn || 0);
-      const kualifikasiSppn = rataSppn >= 70 ? '1' : (Number(b.total_sppn || 0) > 0 ? '0' : '-');
+      const kualifikasiSppn = (Number(b.total_sppn || 0) > 0 || wbpList.length > 0) ? (rataSppn >= 70 ? 'Baik' : 'Kurang') : '-';
       const rataPpks = Number(b.karakter_ppks || (b.rata_ppks ? (Number(b.rata_ppks) / 20).toFixed(2) : 0));
-      const kualifikasiPpks = rataPpks >= 4.0 ? '2' : (rataPpks >= 3.0 ? '1' : (Number(b.total_ppks || 0) > 0 ? '0' : '-'));
+      const kualifikasiPpks = (Number(b.total_ppks || 0) > 0 || rataPpks > 0) ? (rataPpks >= 4.0 ? 'Baik' : rataPpks >= 3.0 ? 'Cukup' : 'Kurang') : '-';
 
       return {
         ...b,

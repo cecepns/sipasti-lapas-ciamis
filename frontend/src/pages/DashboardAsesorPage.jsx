@@ -112,7 +112,7 @@ export function DashboardAsesorPage({ isEmbedded = false }) {
           <div className="p-4 border-b border-slate-100 flex items-center justify-between">
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
               <UserCheck className="h-4 w-4 text-emerald-700" />
-              Tabel Kinerja Asesor & Kualifikasi WBP Binaan
+              Tabel Kinerja Asesor &amp; Predikat WBP Binaan
             </h2>
             <span className="text-xs text-slate-500 font-semibold">{rows.length} Asesor Terdata</span>
           </div>
@@ -126,19 +126,35 @@ export function DashboardAsesorPage({ isEmbedded = false }) {
                   <th className="px-4 py-3.5 text-center">Jumlah WBP</th>
                   <th className="px-4 py-3.5 text-center">Pelaksanaan WBP</th>
                   <th className="px-4 py-3.5 text-center bg-emerald-50/50 text-emerald-800">
-                    Rata-rata Nilai SPPN WBP
+                    Predikat SPPN WBP
                   </th>
                   <th className="px-4 py-3.5 text-center bg-amber-50/50 text-amber-800">
-                    Rata-rata Nilai PPKS WBP
+                    Predikat PPKS WBP
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {rows.map((a) => {
-                  const wbpDibina = a.total_wbp_dibina ?? a.wbp_dinilai ?? 10;
-                  const pelaksanaanPct = a.pelaksanaan_pct ?? a.rasio_ya ?? 95;
-                  const sppnKual = a.kualifikasi_sppn ?? 'Kualifikasi 1 (Baik)';
-                  const ppksKual = a.kualifikasi_ppks ?? 'Kualifikasi 2 (Baik)';
+                  const wbpDibina = a.total_wbp_dibina ?? a.wbp_dinilai ?? 0;
+                  const pelaksanaanPct = a.pelaksanaan_pct ?? a.rasio_ya ?? 0;
+                  const rawSppn = a.kualifikasi_sppn;
+                  const sppnPred = ['Baik', 'Kurang', '-'].includes(rawSppn)
+                    ? rawSppn
+                    : a.total_penilaian > 0
+                    ? Number(a.rata_skor || 0) >= 70
+                      ? 'Baik'
+                      : 'Kurang'
+                    : '-';
+                  const rawPpks = a.kualifikasi_ppks;
+                  const ppksPred = ['Baik', 'Cukup', 'Kurang', '-'].includes(rawPpks)
+                    ? rawPpks
+                    : a.total_penilaian > 0 && Number(a.rata_karakter || 0) > 0
+                    ? Number(a.rata_karakter) >= 4.0
+                      ? 'Baik'
+                      : Number(a.rata_karakter) >= 3.0
+                      ? 'Cukup'
+                      : 'Kurang'
+                    : '-';
 
                   return (
                     <tr key={a.id} className="hover:bg-slate-50/70 transition-colors">
@@ -184,14 +200,32 @@ export function DashboardAsesorPage({ isEmbedded = false }) {
                       </td>
 
                       <td className="px-4 py-3.5 text-center bg-emerald-50/20">
-                        <span className="rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
-                          {sppnKual}
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${
+                            sppnPred === 'Baik'
+                              ? 'bg-emerald-100 border-emerald-300 text-emerald-800'
+                              : sppnPred === 'Kurang'
+                              ? 'bg-rose-100 border-rose-300 text-rose-800'
+                              : 'bg-slate-100 border-slate-200 text-slate-500'
+                          }`}
+                        >
+                          {sppnPred}
                         </span>
                       </td>
 
                       <td className="px-4 py-3.5 text-center bg-amber-50/20">
-                        <span className="rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-xs font-bold text-amber-800">
-                          {ppksKual}
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${
+                            ppksPred === 'Baik'
+                              ? 'bg-emerald-100 border-emerald-300 text-emerald-800'
+                              : ppksPred === 'Cukup'
+                              ? 'bg-amber-100 border-amber-300 text-amber-800'
+                              : ppksPred === 'Kurang'
+                              ? 'bg-rose-100 border-rose-300 text-rose-800'
+                              : 'bg-slate-100 border-slate-200 text-slate-500'
+                          }`}
+                        >
+                          {ppksPred}
                         </span>
                       </td>
                     </tr>

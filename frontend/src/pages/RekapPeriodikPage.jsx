@@ -215,25 +215,29 @@ export function RekapPeriodikPage() {
                     x̄ Nilai SPPN
                   </th>
                   <th className="px-4 py-3.5 text-center bg-emerald-50/50 text-emerald-800">
-                    x̄ Kualifikasi SPPN
+                    x̄ Predikat SPPN
                   </th>
                   <th className="px-4 py-3.5 text-center bg-amber-50/50 text-amber-800">
                     x̄ Nilai PPKS
                   </th>
                   <th className="px-4 py-3.5 text-center bg-amber-50/50 text-amber-800">
-                    x̄ Kualifikasi PPKS
+                    x̄ Predikat PPKS
                   </th>
                   <th className="px-4 py-3.5 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {rows.map((r, idx) => {
-                  const sppnNilai = r.rata_sppn ?? 82.4;
-                  const ppksNilai = r.rata_ppks ?? 4.35;
-                  const pelaksanaan = typeof r.pelaksanaan_pct === 'number' ? `${r.pelaksanaan_pct}%` : (r.pelaksanaan_pct ?? '94.2%');
-                  const sppnKual = r.kualifikasi_sppn ?? (sppnNilai >= 70 ? 'Kualifikasi 1 (Baik)' : 'Kualifikasi 0 (Kurang)');
-                  const ppksKual = r.kualifikasi_ppks ?? (ppksNilai >= 4.0 ? 'Kualifikasi 2 (Baik)' : 'Kualifikasi 1 (Cukup)');
-                  const countWbp = r.wbp_list?.length || r.jumlah_wbp || r.wbp_dinilai || 9;
+                  const sppnNilai = r.rata_sppn ?? 0;
+                  const ppksNilai = r.rata_ppks ?? 0;
+                  const pelaksanaan = typeof r.pelaksanaan_pct === 'number' ? `${r.pelaksanaan_pct}%` : (r.pelaksanaan_pct ?? '0%');
+                  const sppnKual = ['Baik', 'Kurang', '-'].includes(r.kualifikasi_sppn)
+                    ? r.kualifikasi_sppn
+                    : (sppnNilai >= 70 ? 'Baik' : 'Kurang');
+                  const ppksKual = ['Baik', 'Cukup', 'Kurang', '-'].includes(r.kualifikasi_ppks)
+                    ? r.kualifikasi_ppks
+                    : (ppksNilai >= 4.0 ? 'Baik' : ppksNilai >= 3.0 ? 'Cukup' : 'Kurang');
+                  const countWbp = r.wbp_list?.length || r.jumlah_wbp || r.wbp_dinilai || 0;
 
                   return (
                     <tr key={r.triwulan || r.period_key || idx} className="hover:bg-slate-50/70 transition-colors">
@@ -422,7 +426,7 @@ export function RekapPeriodikPage() {
                         : 'text-emerald-700 hover:text-emerald-900'
                     }`}
                   >
-                    Kualifikasi 2
+                    Direkomendasikan
                   </button>
                   <button
                     type="button"
@@ -433,7 +437,7 @@ export function RekapPeriodikPage() {
                         : 'text-amber-700 hover:text-amber-900'
                     }`}
                   >
-                    Kualifikasi 1
+                    Pertimbangan
                   </button>
                   <button
                     type="button"
@@ -444,7 +448,7 @@ export function RekapPeriodikPage() {
                         : 'text-rose-700 hover:text-rose-900'
                     }`}
                   >
-                    Kualifikasi 0
+                    Tidak Memenuhi
                   </button>
                 </div>
               </div>
@@ -515,7 +519,7 @@ export function RekapPeriodikPage() {
                                   {w.sppn}
                                 </span>
                                 <span className={`block text-[10px] font-bold ${sppnPassed ? 'text-emerald-700' : 'text-rose-600'}`}>
-                                  {sppnPassed ? 'Memenuhi (≥70)' : 'Kurang (<70)'}
+                                  {sppnPassed ? 'Baik (≥70)' : 'Kurang (<70)'}
                                 </span>
                               </td>
 
@@ -524,7 +528,7 @@ export function RekapPeriodikPage() {
                                   {Number(w.ppks).toFixed(2)}
                                 </span>
                                 <span className="block text-[10px] font-bold text-amber-700">
-                                  {ppksGood ? 'Baik (≥4.00)' : 'Cukup (<4.00)'}
+                                  {ppksGood ? 'Baik (≥4.00)' : Number(w.ppks) >= 3.0 ? 'Cukup (3.00-3.99)' : 'Kurang (<3.00)'}
                                 </span>
                               </td>
 
@@ -532,17 +536,17 @@ export function RekapPeriodikPage() {
                                 {isKual2 ? (
                                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800">
                                     <CheckCircle2 className="h-3 w-3 text-emerald-700" />
-                                    Kualifikasi 2: Direkomendasikan
+                                    Memenuhi Syarat &amp; Direkomendasikan
                                   </span>
                                 ) : isKual1 ? (
                                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900">
                                     <AlertTriangle className="h-3 w-3 text-amber-700" />
-                                    Kualifikasi 1: Dgn Pertimbangan
+                                    Memenuhi Syarat dgn Pertimbangan
                                   </span>
                                 ) : (
                                   <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 border border-rose-300 px-2.5 py-0.5 text-[11px] font-extrabold text-rose-800">
                                     <XCircle className="h-3 w-3 text-rose-700" />
-                                    Kualifikasi 0: Tidak Memenuhi
+                                    Tidak Memenuhi Syarat
                                   </span>
                                 )}
                               </td>

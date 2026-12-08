@@ -222,14 +222,14 @@ export function PanduanPage({ isPublic = false }) {
                   </div>
 
                   <div className="space-y-1.5 text-xs text-slate-700">
-                    <p className="font-bold text-emerald-900">Klasifikasi Kualifikasi SPPN:</p>
+                    <p className="font-bold text-emerald-900">Predikat SPPN:</p>
                     <div className="grid grid-cols-2 gap-2">
                       <div className="rounded-lg bg-white p-2.5 border border-emerald-200">
-                        <span className="font-bold text-emerald-800 block">Kualifikasi 1 (Baik)</span>
+                        <span className="font-bold text-emerald-800 block">Baik</span>
                         <span className="text-[11px] text-slate-500">Nilai SPPN ≥ 70 (Memenuhi Syarat)</span>
                       </div>
                       <div className="rounded-lg bg-white p-2.5 border border-rose-200">
-                        <span className="font-bold text-rose-800 block">Kualifikasi 0 (Kurang)</span>
+                        <span className="font-bold text-rose-800 block">Kurang</span>
                         <span className="text-[11px] text-slate-500">Nilai SPPN &lt; 70 (Tidak Memenuhi Syarat)</span>
                       </div>
                     </div>
@@ -252,40 +252,36 @@ export function PanduanPage({ isPublic = false }) {
                       Penilaian Pembinaan Kepribadian Spiritual
                     </h3>
                     <p className="text-xs text-slate-600 mt-1">
-                      Instrumen pemantauan kualitatif penghayatan spiritual melalui 5 sub-indikator karakter.
+                      Instrumen pemantauan kualitatif kepribadian warga binaan pada setiap program pembinaan spiritual.
                     </p>
                   </div>
 
                   <div className="rounded-xl bg-white p-4 border border-amber-200 space-y-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
-                      Skala & 5 Sub-Indikator Karakter:
+                      Skala Penilaian &amp; Basis Evaluasi:
                     </span>
                     <div className="bg-slate-900 text-amber-300 font-mono text-sm p-3 rounded-lg text-center">
-                      Skala Indeks Komposit: 1.00 s/d 5.00
+                      Skala Indeks: 1.00 s/d 5.00 (Per Program)
                     </div>
-                    <ol className="text-xs text-slate-600 space-y-1 pt-1 list-decimal pl-4">
-                      <li>Kesadaran & Praktik Ibadah Rutin</li>
-                      <li>Pemahaman Nilai Keagamaan</li>
-                      <li>Ketaatan Terhadap Tata Tertib & Disiplin</li>
-                      <li>Perilaku Keseharian & Akhlak Mulia</li>
-                      <li>Hubungan Sosial & Toleransi Antar WBP</li>
-                    </ol>
+                    <p className="text-xs text-slate-600 pt-1">
+                      Dinilai oleh Wali PAS / Mitra pada setiap sesi program pembinaan (rentang 1 = Sangat Kurang s/d 5 = Sangat Baik) dan dirata-ratakan per program.
+                    </p>
                   </div>
 
                   <div className="space-y-1.5 text-xs text-slate-700">
-                    <p className="font-bold text-amber-900">Klasifikasi Kualifikasi PPKS:</p>
+                    <p className="font-bold text-amber-900">Predikat PPKS:</p>
                     <div className="grid grid-cols-3 gap-1.5">
                       <div className="rounded-lg bg-white p-2 border border-emerald-200 text-center">
-                        <span className="font-bold text-emerald-800 text-xs block">Kualifikasi 2</span>
-                        <span className="text-[10px] text-slate-500">Baik (≥ 4.00)</span>
+                        <span className="font-bold text-emerald-800 text-xs block">Baik</span>
+                        <span className="text-[10px] text-slate-500">≥ 4.00</span>
                       </div>
                       <div className="rounded-lg bg-white p-2 border border-amber-200 text-center">
-                        <span className="font-bold text-amber-800 text-xs block">Kualifikasi 1</span>
-                        <span className="text-[10px] text-slate-500">Cukup (3.00-3.99)</span>
+                        <span className="font-bold text-amber-800 text-xs block">Cukup</span>
+                        <span className="text-[10px] text-slate-500">3.00 - 3.99</span>
                       </div>
                       <div className="rounded-lg bg-white p-2 border border-rose-200 text-center">
-                        <span className="font-bold text-rose-800 text-xs block">Kualifikasi 0</span>
-                        <span className="text-[10px] text-slate-500">Kurang (&lt; 3.00)</span>
+                        <span className="font-bold text-rose-800 text-xs block">Kurang</span>
+                        <span className="text-[10px] text-slate-500">&lt; 3.00</span>
                       </div>
                     </div>
                   </div>
@@ -294,16 +290,16 @@ export function PanduanPage({ isPublic = false }) {
             </div>
           )}
 
-          {/* [REV0041] BAB 2: 3 LEVEL PREDIKAT KUALIFIKASI AKHIR SESUAI PDF 1 */}
+          {/* [REV0041] BAB 2: 3 LEVEL PREDIKAT AKHIR */}
           {activeTab === 'rekomendasi' && (
             <div className="space-y-6">
               <div>
                 <h2 className="text-xl font-extrabold text-slate-900">
-                  Bab 2: Matriks Keputusan Evaluasi Kualifikasi Akhir (3 Level Predikat)
+                  Bab 2: Matriks Keputusan Predikat Akhir
                 </h2>
                 <p className="text-sm text-slate-600 mt-1">
-                  Kualifikasi akhir pengusulan hak Warga Binaan Pemasyarakatan ditentukan secara objektif
-                  berdasarkan matriks kombinasi status SPPN dan PPKS:
+                  Predikat akhir pengusulan hak Warga Binaan Pemasyarakatan ditentukan secara objektif
+                  berdasarkan kombinasi predikat SPPN dan PPKS:
                 </p>
               </div>
 
@@ -610,8 +606,8 @@ export function PanduanPage({ isPublic = false }) {
                   </span>
                   <p className="text-slate-600">
                     Memfilter seluruh visualisasi berdasarkan: <strong>Pilih Triwulan</strong> (TW-IV Berjalan, TW-III, TW-II, TW-I),{' '}
-                    <strong>Pilih Program</strong>, <strong>Pilih Trend</strong> (Semua, Meningkat, Stabil, Menurun),{' '}
-                    <strong>Pilih Kualifikasi Akhir</strong> (Semua, Kualifikasi 2, Kualifikasi 1, Kualifikasi 0),{' '}
+                    <strong>Pilih Program</strong>,{' '}
+                    <strong>Pilih Predikat Akhir</strong> (Semua, Memenuhi Syarat dan Direkomendasikan, Dengan Pertimbangan, Tidak Memenuhi Syarat),{' '}
                     <strong>Pilih Tipe Asesor</strong> (Semua, Wali PAS, Mitra), dan <strong>Pilih Bulan</strong>.
                   </p>
                 </div>
@@ -644,7 +640,7 @@ export function PanduanPage({ isPublic = false }) {
                     </div>
                     <div className="rounded-xl border border-emerald-300 p-3 bg-emerald-50/50">
                       <span className="font-bold text-emerald-900 block">Total Direkomendasikan</span>
-                      <p className="text-slate-600 mt-0.5">Jumlah WBP yang telah meraih <em>Kualifikasi 2</em> (SPPN ≥ 70 &amp; PPKS ≥ 4.00).</p>
+                      <p className="text-slate-600 mt-0.5">Jumlah WBP yang meraih predikat <em>Memenuhi Syarat dan Direkomendasikan</em> (SPPN ≥ 70 &amp; PPKS ≥ 4.00).</p>
                     </div>
                     <div className="rounded-xl border border-slate-200 p-3 bg-white sm:col-span-2">
                       <span className="font-bold text-slate-800 block">Badge Perbandingan Hari Triwulan</span>
@@ -665,7 +661,7 @@ export function PanduanPage({ isPublic = false }) {
                     </div>
                     <div className="rounded-xl border border-slate-200 p-3.5 bg-white space-y-1">
                       <strong className="text-slate-900 block font-bold">2. Sebaran Predikat (Donut)</strong>
-                      <p className="text-slate-500">Memetakan proporsi WBP ke dalam 3 kelompok: <em>Direkomendasikan (Kualifikasi 2)</em>, <em>Dengan Pertimbangan (Kualifikasi 1)</em>, dan <em>Tidak Memenuhi (Kualifikasi 0)</em>.</p>
+                      <p className="text-slate-500">Memetakan proporsi WBP ke dalam 3 kelompok: <em>Memenuhi Syarat dan Direkomendasikan</em>, <em>Memenuhi Syarat dengan Pertimbangan</em>, dan <em>Tidak Memenuhi Syarat</em>.</p>
                     </div>
                     <div className="rounded-xl border border-slate-200 p-3.5 bg-white space-y-1">
                       <strong className="text-slate-900 block font-bold">3. Pelaksanaan Harian (Line)</strong>
@@ -689,9 +685,9 @@ export function PanduanPage({ isPublic = false }) {
                         Garis putus-putus pada <strong>SPPN = 70</strong> dan <strong>PPKS = 4.00</strong> membentuk 4 kuadran:
                       </p>
                       <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-slate-500">
-                        <li><strong>Kuadran Kanan-Atas (Hijau):</strong> WBP Direkomendasikan Penuh (Kualifikasi 2).</li>
-                        <li><strong>Kuadran Kanan-Bawah (Kuning):</strong> Memenuhi Syarat dengan Pertimbangan (Kualifikasi 1).</li>
-                        <li><strong>Kuadran Kiri (Merah):</strong> Belum Memenuhi Syarat SPPN (Kualifikasi 0).</li>
+                        <li><strong>Kuadran Kanan-Atas (Hijau):</strong> Memenuhi Syarat dan Direkomendasikan.</li>
+                        <li><strong>Kuadran Kanan-Bawah (Kuning):</strong> Memenuhi Syarat dengan Pertimbangan.</li>
+                        <li><strong>Kuadran Kiri (Merah):</strong> Tidak Memenuhi Syarat.</li>
                       </ul>
                     </div>
 
@@ -762,8 +758,8 @@ export function PanduanPage({ isPublic = false }) {
                     <p>Menampilkan foto profil WBP, nama, no. registrasi SDP, kamar hunian, dan petugas Wali PAS pembina.</p>
                   </div>
                   <div className="rounded-xl bg-slate-50 p-3 border border-slate-200 space-y-1">
-                    <strong className="text-slate-800 block">Kartu Kualifikasi Akhir</strong>
-                    <p>Predikat resmi yang diraih WBP (Kualifikasi 2, 1, atau 0) disertai deskripsi evaluasi dan status pergerakan tren.</p>
+                    <strong className="text-slate-800 block">Kartu Predikat Akhir</strong>
+                    <p>Predikat resmi yang diraih WBP (Memenuhi Syarat dan Direkomendasikan, Dengan Pertimbangan, atau Tidak Memenuhi Syarat) disertai deskripsi evaluasi dan tren.</p>
                   </div>
                   <div className="rounded-xl bg-slate-50 p-3 border border-slate-200 space-y-1">
                     <strong className="text-slate-800 block">SPPN vs Threshold &amp; PPKS vs Benchmark</strong>

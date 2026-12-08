@@ -362,9 +362,9 @@ export function LandingPage() {
                 <div className="grid grid-cols-2 gap-3 pt-5">
                   {[
                     { icon: ScanFace, title: 'Absensi Face ID', desc: 'Verifikasi biometrik wajah mandiri' },
-                    { icon: ClipboardCheck, title: 'Instrumen SPPN', desc: 'Nilai Utama (Syarat Min. 70)' },
-                    { icon: Award, title: 'Instrumen PPKS', desc: 'Karakter Spiritual (Skala 1 - 5)' },
-                    { icon: FileText, title: 'Export PDF Resmi', desc: 'Kop Kemenimpas baku + Logo SIPASTI' },
+                    { icon: ClipboardCheck, title: 'Instrumen SPPN', desc: 'Penilaian Pelaksanaan Kegiatan' },
+                    { icon: Award, title: 'Instrumen PPKS', desc: 'Penilaian Kualitatif Kepribadian' },
+                    { icon: FileText, title: 'Export PDF Resmi', desc: 'Laporan Kegiatan dan Rapor WBP' },
                   ].map((f) => {
                     const Icon = f.icon;
                     return (
@@ -413,14 +413,14 @@ export function LandingPage() {
                   <span className="text-emerald-800 font-black text-sm">Tepat 100%</span>
                 </div>
                 <div className="col-span-2 pt-2 border-t border-slate-100 flex items-center justify-between">
-                  <span className="text-slate-500 font-semibold">Kualifikasi:</span>
+                  <span className="text-slate-500 font-semibold">Predikat:</span>
                   <span className="font-bold text-slate-700">Baik (≥70) • Kurang (&lt;70)</span>
                 </div>
               </div>
             </div>
             <div className="mt-4 pt-3 border-t border-emerald-100 flex items-center justify-between text-xs text-emerald-800 font-medium">
               <span>Formula: Σ (Realisasi / Target × Bobot)</span>
-              <span className="font-bold">Kualifikasi: 1 / 0</span>
+              <span className="font-bold">Predikat: Baik / Kurang</span>
             </div>
           </div>
 
@@ -448,18 +448,18 @@ export function LandingPage() {
                   <span className="text-amber-800 font-black text-sm">1.00 s/d 5.00</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 font-semibold block">Sub-Indikator:</span>
-                  <span className="text-amber-800 font-black text-sm">5 Dimensi Karakter</span>
+                  <span className="text-slate-400 font-semibold block">Basis Penilaian:</span>
+                  <span className="text-amber-800 font-black text-sm">Per Program Pembinaan</span>
                 </div>
                 <div className="col-span-2 pt-2 border-t border-slate-100 flex items-center justify-between">
-                  <span className="text-slate-500 font-semibold">Kualifikasi:</span>
+                  <span className="text-slate-500 font-semibold">Predikat:</span>
                   <span className="font-bold text-slate-700">Baik (≥4.0) • Cukup (3.0-3.99) • Kurang (&lt;3.0)</span>
                 </div>
               </div>
             </div>
             <div className="mt-4 pt-3 border-t border-amber-100 flex items-center justify-between text-xs text-amber-800 font-medium">
               <span>Status: Instrumen kualitatif komplementer</span>
-              <span className="font-bold">Kualifikasi: 2 / 1 / 0</span>
+              <span className="font-bold">Predikat: Baik / Cukup / Kurang</span>
             </div>
           </div>
         </div>
@@ -744,10 +744,10 @@ export function LandingPage() {
                 {compData.ppks === 0
                   ? 'Belum ada data PPKS'
                   : compData.ppks >= 4.0
-                  ? 'Kualifikasi Baik (≥ 4.00)'
+                  ? 'Baik (≥ 4.00)'
                   : compData.ppks >= 3.0
-                  ? 'Kualifikasi Cukup (3.00 - 3.99)'
-                  : 'Kualifikasi Kurang (< 3.00)'}
+                  ? 'Cukup (3.00 - 3.99)'
+                  : 'Kurang (< 3.00)'}
               </p>
             </div>
           </div>
