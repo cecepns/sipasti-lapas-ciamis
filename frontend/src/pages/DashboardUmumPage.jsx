@@ -754,9 +754,20 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                           content={({ active, payload }) => {
                             if (active && payload && payload.length) {
                               const p = payload[0].payload;
+                              const samePoint = (bt.komparasi_scatter || []).filter(
+                                (item) => Number(item.sppn) === Number(p.sppn) && Number(item.ppks) === Number(p.ppks)
+                              );
                               return (
-                                <div className="rounded-xl bg-slate-900 text-white p-2.5 text-xs shadow-lg space-y-1">
-                                  <p className="font-bold">{p.nama}</p>
+                                <div className="rounded-xl bg-slate-900 text-white p-2.5 text-xs shadow-lg space-y-1 max-w-xs">
+                                  <p className="font-bold">
+                                    {samePoint.length > 1 ? `${samePoint.length} WBP dengan nilai sama` : p.nama}
+                                  </p>
+                                  {samePoint.length > 1 && (
+                                    <p className="text-[10px] text-slate-300 leading-snug">
+                                      {samePoint.slice(0, 3).map((w) => w.nama).join(', ')}
+                                      {samePoint.length > 3 ? ` +${samePoint.length - 3} lainnya` : ''}
+                                    </p>
+                                  )}
                                   <p className="text-emerald-300">SPPN: {p.sppn}</p>
                                   <p className="text-amber-300">PPKS: {p.ppks}</p>
                                   <p className="text-[10px] text-slate-300">{p.predikat}</p>
@@ -795,7 +806,7 @@ export function DashboardUmumPage({ isEmbedded = false }) {
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5">
                 <div className="mb-3">
                   <h3 className="text-sm font-bold text-slate-900">Tantangan Program</h3>
-                  <p className="text-[11px] text-slate-400">Komparasi Bobot, Realisasi Sesi, dan Target Kolektif</p>
+                  <p className="text-[11px] text-slate-400">Komparasi Bobot, Rata-rata Sesi per WBP, dan Target Sesi</p>
                 </div>
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
@@ -805,7 +816,7 @@ export function DashboardUmumPage({ isEmbedded = false }) {
                       <YAxis tick={{ fontSize: 10 }} />
                       <Tooltip />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Bar dataKey="pelaksanaan" name="Sesi Terlaksana" fill="#10b981" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="pelaksanaan" name="Rata-rata Sesi" fill="#10b981" radius={[4, 4, 0, 0]} />
                       <Bar dataKey="target" name="Target Sesi" fill="#94a3b8" radius={[4, 4, 0, 0]} />
                       <Bar dataKey="bobot" name="Bobot (%)" fill="#0284c7" radius={[4, 4, 0, 0]} />
                     </BarChart>

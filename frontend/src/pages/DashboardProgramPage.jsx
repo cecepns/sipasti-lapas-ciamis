@@ -486,11 +486,11 @@ export function DashboardProgramPage({ isEmbedded = false }) {
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <h3 className="font-extrabold text-slate-900 text-sm">Distribusi Bobot</h3>
-                    <span className="text-[10px] font-bold text-slate-500">Total 100%</span>
+                    <h3 className="font-extrabold text-slate-900 text-sm">Distribusi Bobot SPPN</h3>
+                    <span className="text-[10px] font-bold text-slate-500">Maks. 100</span>
                   </div>
                   <p className="text-[11px] text-slate-500 mb-2">
-                    Proporsi bobot kontribusi per bulan
+                    Kontribusi nilai bobot ketercapaian per bulan
                   </p>
                   <div className="h-56 w-full">
                     <ResponsiveContainer width="100%" height="100%">
@@ -500,7 +500,7 @@ export function DashboardProgramPage({ isEmbedded = false }) {
                       >
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                         <XAxis dataKey="bulan" tick={{ fontSize: 10 }} />
-                        <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} unit="%" />
+                        <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} />
                         <Tooltip />
                         <Legend wrapperStyle={{ fontSize: 10, paddingTop: 4 }} />
                         {(data?.data || []).map((p, idx) => {
@@ -520,7 +520,7 @@ export function DashboardProgramPage({ isEmbedded = false }) {
                 </div>
 
                 <div className="pt-2 text-[10px] text-slate-500 text-center">
-                  Total Proporsi: Pas 100% per Bulan
+                  Akumulasi kontribusi bobot program aktual per bulan
                 </div>
               </div>
             </div>

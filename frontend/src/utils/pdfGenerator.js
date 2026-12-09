@@ -177,12 +177,13 @@ export async function exportWbpProfilePdf(detail, dateRange = {}) {
     status: detail.sppn?.predikat || (detail.sppn?.nilai >= 70 ? 'Memenuhi Syarat' : 'Belum Memenuhi'),
     avgKarakter: detail.sppn?.avgKarakter || '-',
   };
-  const ppks = ringkasan.ppks || {
-    avgSkor: detail.ppks?.nilai ?? 0,
-    count: detail.ppks?.count ?? 0,
-    ya: detail.ppks?.ya ?? 0,
-    status: detail.ppks?.predikat || (detail.ppks?.nilai >= 4.0 ? 'Baik' : 'Cukup'),
-    avgKarakter: detail.ppks?.nilai ? `${detail.ppks.nilai}/5` : '-',
+  const ppksVal = detail.ppks?.nilai ?? ringkasan.ppks?.nilaiPpks ?? ringkasan.ppks?.avgKarakter ?? 0;
+  const ppks = {
+    nilai: ppksVal,
+    count: detail.ppks?.count ?? ringkasan.ppks?.count ?? 0,
+    ya: detail.ppks?.ya ?? ringkasan.ppks?.ya ?? 0,
+    status: detail.ppks?.predikat || ringkasan.ppks?.status || (ppksVal >= 4.0 ? 'Baik' : ppksVal >= 3.0 ? 'Cukup' : 'Kurang'),
+    avgKarakter: detail.ppks?.nilai ? `${detail.ppks.nilai}/5` : (ppksVal ? `${ppksVal}/5` : '-'),
   };
   const rek = ringkasan.rekomendasi || (detail.kualifikasi ? {
     label: detail.kualifikasi.predikat_label || (detail.kualifikasi.kualifikasi_akhir === 2 ? 'Memenuhi Syarat & Direkomendasikan' : detail.kualifikasi.kualifikasi_akhir === 1 ? 'Direkomendasikan dengan Pertimbangan' : 'Tidak Memenuhi Syarat'),
@@ -282,30 +283,33 @@ export async function exportWbpProfilePdf(detail, dateRange = {}) {
     ],
     body: [
       [
-        `Rata-rata Skor SPPN: ${sppn.avgSkor ?? 0} / 100\nStatus Syarat Utama (>= 70): ${sppn.status}\nPelaksanaan SPPN: ${sppn.ya ?? 0} Ya dari ${sppn.count ?? 0} sesi | Karakter: ${sppn.avgKarakter || '-'}/5`,
-        `Rata-rata Skor PPKS: ${ppks.avgSkor ?? 0} / 100\nStatus Monitoring (>= 70): ${ppks.status}\nPelaksanaan PPKS: ${ppks.ya ?? 0} Ya dari ${ppks.count ?? 0} sesi | Karakter: ${ppks.avgKarakter || '-'}/5`,
+        `Rata-rata Skor SPPN: ${sppn.avgSkor ?? 0} / 100\nPredikat SPPN: ${sppn.status}\nPelaksanaan SPPN: ${sppn.ya ?? 0} Ya dari ${sppn.count ?? 0} sesi | Karakter: ${sppn.avgKarakter || '-'}/5`,
+        `Rata-rata Nilai PPKS: ${ppks.nilai ?? 0} / 5.00\nPredikat PPKS: ${ppks.status}\nObservasi PPKS: ${ppks.ya ?? 0} Ya dari ${ppks.count ?? 0} sesi | Karakter: ${ppks.avgKarakter || '-'}`,
       ],
     ],
   });
 
   y = doc.lastAutoTable.finalY + 7;
 
-  // SECTION 1: SPPN ONLY
+  // RINCIAN PENILAIAN TERPADU (SPPN & Karakter PPKS)
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
   doc.setTextColor(4, 120, 87);
-  doc.text('1. RINCIAN PENILAIAN UTAMA — SPPN (Sistem Penilaian Pembinaan Narapidana)', 14, y);
+  doc.text('RINCIAN PENILAIAN PELAKSANAAN KEGIATAN & KARAKTER WBP', 14, y);
 
-  const sppnRows = detail.sppn_assessments || (detail.assessments || []).filter((a) => a.jenis_penilaian === 'SPPN');
+  const assessmentRows =
+    detail.assessments && detail.assessments.length > 0
+      ? detail.assessments
+      : detail.sppn_assessments || [];
   autoTable(doc, {
     startY: y + 3,
     theme: 'striped',
     styles: { fontSize: 7.8, cellPadding: 2.2 },
     headStyles: { fillColor: [4, 120, 87], textColor: 255 },
-    head: [['Tanggal', 'Program Pembinaan', 'Asesor', 'Pelaksanaan', 'Karakter (1-5)', 'Skor SPPN', 'Keterangan']],
+    head: [['Tanggal', 'Program Pembinaan', 'Asesor', 'Pelaksanaan', 'Karakter (1-5)', 'Skor', 'Keterangan']],
     body:
-      sppnRows.length > 0
-        ? sppnRows.slice(0, 20).map((a) => [
+      assessmentRows.length > 0
+        ? assessmentRows.slice(0, 25).map((a) => [
           formatDate(a.tanggal, 'dd/MM/yyyy'),
           a.nama_program,
           a.asesor_nama,
@@ -314,36 +318,7 @@ export async function exportWbpProfilePdf(detail, dateRange = {}) {
           a.skor_akhir,
           a.keterangan || '-',
         ])
-        : [['-', 'Belum ada catatan penilaian SPPN pada periode ini', '-', '-', '-', '-', '-']],
-  });
-
-  y = doc.lastAutoTable.finalY + 7;
-
-  // SECTION 2: PPKS ONLY
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(180, 83, 9);
-  doc.text('2. RINCIAN PENILAIAN PENDUKUNG / MONITORING — PPKS (Penilaian Pembinaan Kepribadian Spiritual)', 14, y);
-
-  const ppksRows = detail.ppks_assessments || (detail.assessments || []).filter((a) => a.jenis_penilaian === 'PPKS');
-  autoTable(doc, {
-    startY: y + 3,
-    theme: 'striped',
-    styles: { fontSize: 7.8, cellPadding: 2.2 },
-    headStyles: { fillColor: [180, 83, 9], textColor: 255 },
-    head: [['Tanggal', 'Program Spiritual', 'Asesor', 'Pelaksanaan', 'Karakter (1-5)', 'Skor PPKS', 'Catatan Monitoring']],
-    body:
-      ppksRows.length > 0
-        ? ppksRows.slice(0, 20).map((a) => [
-          formatDate(a.tanggal, 'dd/MM/yyyy'),
-          a.nama_program,
-          a.asesor_nama,
-          a.pelaksanaan,
-          a.nilai_karakter ?? '-',
-          a.skor_akhir,
-          a.keterangan || '-',
-        ])
-        : [['-', 'Belum ada catatan penilaian PPKS pada periode ini (perlu monitoring)', '-', '-', '-', '-', '-']],
+        : [['-', 'Belum ada catatan penilaian pembinaan pada periode ini', '-', '-', '-', '-', '-']],
   });
 
   drawSignatureFooter(doc, doc.lastAutoTable.finalY);

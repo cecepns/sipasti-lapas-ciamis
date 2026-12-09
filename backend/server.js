@@ -2735,11 +2735,12 @@ app.get('/api/dashboard/umum', authenticate, async (req, res, next) => {
       };
     });
 
-    const monthMultiplier = mNum ? 1 : 3;
+    const monthMultiplier = monthFactor;
+    const activeWbpDivisor = Math.max(1, Number(wbpKpi.wbp_aktif || activeWbpList.length || 1));
     const tantangan_program = (programBreakdown || []).map((p) => ({
       nama_program: p.nama_program.replace('Pembelajaran ', '').replace('Bimbingan ', ''),
       bobot: Number(p.bobot),
-      pelaksanaan: Number(p.jumlah_ya || 0),
+      pelaksanaan: Number((Number(p.jumlah_ya || 0) / activeWbpDivisor).toFixed(1)),
       target: Number(p.target_bulanan || 10) * monthMultiplier,
     }));
 
@@ -3395,7 +3396,7 @@ app.get('/api/dashboard/program', authenticate, async (req, res, next) => {
 
     // Ambil data assessments aktual sesuai filter untuk menghitung chart & tabel secara real-time
     const [rawAssess] = await pool.query(
-      `SELECT a.wbp_id, w.nama AS wbp_nama, w.no_registrasi, a.program_id, p.nama_program, p.bobot,
+      `SELECT a.wbp_id, w.nama AS wbp_nama, w.no_registrasi, w.status AS wbp_status, a.program_id, p.nama_program, p.bobot,
         a.pelaksanaan, a.nilai_karakter, a.tanggal
        FROM assessments a
        JOIN programs p ON p.id = a.program_id
@@ -3428,26 +3429,50 @@ app.get('/api/dashboard/program', authenticate, async (req, res, next) => {
       return row;
     });
 
-    // 2. distribusi_bobot_vertikal (3 bulan dalam triwulan terpilih menggunakan bobot program aktual)
-    const twMonthsLabels = {
-      'TW-I': ['Bulan 1 (Jan)', 'Bulan 2 (Feb)', 'Bulan 3 (Mar)'],
-      'TW-1': ['Bulan 1 (Jan)', 'Bulan 2 (Feb)', 'Bulan 3 (Mar)'],
-      'TW1': ['Bulan 1 (Jan)', 'Bulan 2 (Feb)', 'Bulan 3 (Mar)'],
-      'TW-II': ['Bulan 1 (Apr)', 'Bulan 2 (Mei)', 'Bulan 3 (Jun)'],
-      'TW-2': ['Bulan 1 (Apr)', 'Bulan 2 (Mei)', 'Bulan 3 (Jun)'],
-      'TW2': ['Bulan 1 (Apr)', 'Bulan 2 (Mei)', 'Bulan 3 (Jun)'],
-      'TW-III': ['Bulan 1 (Jul)', 'Bulan 2 (Agu)', 'Bulan 3 (Sep)'],
-      'TW-3': ['Bulan 1 (Jul)', 'Bulan 2 (Agu)', 'Bulan 3 (Sep)'],
-      'TW3': ['Bulan 1 (Jul)', 'Bulan 2 (Agu)', 'Bulan 3 (Sep)'],
-      'TW-IV': ['Bulan 1 (Okt)', 'Bulan 2 (Nov)', 'Bulan 3 (Des)'],
-      'TW-4': ['Bulan 1 (Okt)', 'Bulan 2 (Nov)', 'Bulan 3 (Des)'],
-      'TW4': ['Bulan 1 (Okt)', 'Bulan 2 (Nov)', 'Bulan 3 (Des)'],
+    // 2. distribusi_bobot_vertikal (akumulasi kontribusi bobot SPPN aktual per bulan; 0 bila belum ada realisasi)
+    const twMonthsMeta = {
+      'TW-I': [{ m: 1, label: 'Bulan 1 (Jan)' }, { m: 2, label: 'Bulan 2 (Feb)' }, { m: 3, label: 'Bulan 3 (Mar)' }],
+      'TW-1': [{ m: 1, label: 'Bulan 1 (Jan)' }, { m: 2, label: 'Bulan 2 (Feb)' }, { m: 3, label: 'Bulan 3 (Mar)' }],
+      'TW1': [{ m: 1, label: 'Bulan 1 (Jan)' }, { m: 2, label: 'Bulan 2 (Feb)' }, { m: 3, label: 'Bulan 3 (Mar)' }],
+      'TW-II': [{ m: 4, label: 'Bulan 1 (Apr)' }, { m: 5, label: 'Bulan 2 (Mei)' }, { m: 6, label: 'Bulan 3 (Jun)' }],
+      'TW-2': [{ m: 4, label: 'Bulan 1 (Apr)' }, { m: 5, label: 'Bulan 2 (Mei)' }, { m: 6, label: 'Bulan 3 (Jun)' }],
+      'TW2': [{ m: 4, label: 'Bulan 1 (Apr)' }, { m: 5, label: 'Bulan 2 (Mei)' }, { m: 6, label: 'Bulan 3 (Jun)' }],
+      'TW-III': [{ m: 7, label: 'Bulan 1 (Jul)' }, { m: 8, label: 'Bulan 2 (Agu)' }, { m: 9, label: 'Bulan 3 (Sep)' }],
+      'TW-3': [{ m: 7, label: 'Bulan 1 (Jul)' }, { m: 8, label: 'Bulan 2 (Agu)' }, { m: 9, label: 'Bulan 3 (Sep)' }],
+      'TW3': [{ m: 7, label: 'Bulan 1 (Jul)' }, { m: 8, label: 'Bulan 2 (Agu)' }, { m: 9, label: 'Bulan 3 (Sep)' }],
+      'TW-IV': [{ m: 10, label: 'Bulan 1 (Okt)' }, { m: 11, label: 'Bulan 2 (Nov)' }, { m: 12, label: 'Bulan 3 (Des)' }],
+      'TW-4': [{ m: 10, label: 'Bulan 1 (Okt)' }, { m: 11, label: 'Bulan 2 (Nov)' }, { m: 12, label: 'Bulan 3 (Des)' }],
+      'TW4': [{ m: 10, label: 'Bulan 1 (Okt)' }, { m: 11, label: 'Bulan 2 (Nov)' }, { m: 12, label: 'Bulan 3 (Des)' }],
     };
-    const mLabels = twMonthsLabels[String(triwulan || 'TW-IV').toUpperCase().trim()] || twMonthsLabels['TW-IV'];
-    const distribusi_bobot_vertikal = mLabels.map((bulanLabel) => {
-      const row = { bulan: bulanLabel };
+    const mMetaList = twMonthsMeta[String(triwulan || 'TW-IV').toUpperCase().trim()] || twMonthsMeta['TW-IV'];
+    const monthProgWbpYa = new Map();
+    for (const a of rawAssess) {
+      if (a.pelaksanaan !== 'Ya' || a.wbp_status !== 'aktif') continue;
+      const d = new Date(a.tanggal);
+      if (Number.isNaN(d.getTime())) continue;
+      const m = d.getMonth() + 1;
+      const key = `${m}:${a.program_id}`;
+      if (!monthProgWbpYa.has(key)) monthProgWbpYa.set(key, new Map());
+      const wMap = monthProgWbpYa.get(key);
+      wMap.set(a.wbp_id, (wMap.get(a.wbp_id) || 0) + 1);
+    }
+
+    const distribusi_bobot_vertikal = mMetaList.map(({ m, label }) => {
+      const row = { bulan: label };
       for (const p of enriched) {
-        row[p.nama_program] = Number(p.bobot || 0);
+        const wMap = monthProgWbpYa.get(`${m}:${p.id}`);
+        if (!wMap || wMap.size === 0) {
+          row[p.nama_program] = 0;
+          continue;
+        }
+        const targetBulanan = Math.max(1, Number(p.target_bulanan || 1));
+        const bobot = Number(p.bobot || 0);
+        let sumRatio = 0;
+        for (const yaCount of wMap.values()) {
+          sumRatio += Math.min(1, yaCount / targetBulanan);
+        }
+        const avgRatio = sumRatio / activeWbpCount;
+        row[p.nama_program] = Number((avgRatio * bobot).toFixed(2));
       }
       return row;
     });
