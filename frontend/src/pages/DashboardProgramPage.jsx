@@ -383,9 +383,9 @@ export function DashboardProgramPage({ isEmbedded = false }) {
               </span>
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-4">
+            <div className="grid gap-4 lg:grid-cols-12">
               {/* Card 1: Pelaksanaan Program */}
-              <div className="lg:col-span-2 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="lg:col-span-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                 <div className="flex items-center justify-between mb-2">
                   <div>
                     <h3 className="font-extrabold text-slate-900 text-sm">Pelaksanaan Program</h3>
@@ -427,7 +427,7 @@ export function DashboardProgramPage({ isEmbedded = false }) {
               </div>
 
               {/* Card 2: Progres Program */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
+              <div className="lg:col-span-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                     <h3 className="font-extrabold text-slate-900 text-sm">Progres Realisasi</h3>
@@ -482,27 +482,59 @@ export function DashboardProgramPage({ isEmbedded = false }) {
                 </div>
               </div>
 
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-12">
               {/* Card 4: Distribusi Bobot */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
+              <div className="lg:col-span-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="font-extrabold text-slate-900 text-sm">Distribusi Bobot SPPN</h3>
                     <span className="text-[10px] font-bold text-slate-500">Maks. 100</span>
                   </div>
                   <p className="text-[11px] text-slate-500 mb-2">
-                    Kontribusi nilai bobot ketercapaian per bulan
+                    Kontribusi nilai bobot ketercapaian per bulan (non-100% stacked)
                   </p>
-                  <div className="h-56 w-full">
+                  <div className="h-60 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart
                         data={bu.distribusi_bobot_vertikal}
-                        margin={{ top: 10, right: 10, left: -25, bottom: 0 }}
+                        margin={{ top: 10, right: 16, left: -15, bottom: 0 }}
                       >
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                        <XAxis dataKey="bulan" tick={{ fontSize: 10 }} />
-                        <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} />
-                        <Tooltip />
-                        <Legend wrapperStyle={{ fontSize: 10, paddingTop: 4 }} />
+                        <XAxis dataKey="bulan" tick={{ fontSize: 11 }} />
+                        <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
+                        <Tooltip
+                          content={({ active, payload, label }) => {
+                            if (!active || !payload || !payload.length) return null;
+                            const total = payload.reduce((sum, item) => sum + Number(item.value || 0), 0);
+                            return (
+                              <div className="rounded-xl bg-slate-900/95 text-white p-3 text-xs shadow-xl border border-slate-700 max-w-xs space-y-1.5">
+                                <div className="flex items-center justify-between gap-4 border-b border-slate-700 pb-1">
+                                  <span className="font-bold text-white">{label}</span>
+                                  <span className="font-extrabold text-emerald-300">Total: {total.toFixed(2)}</span>
+                                </div>
+                                <div className="space-y-1">
+                                  {payload.map((entry) => (
+                                    <div key={entry.dataKey} className="flex items-center justify-between gap-3">
+                                      <span className="flex items-center gap-1.5 text-slate-200 truncate">
+                                        <span
+                                          className="h-2 w-2 rounded-full shrink-0"
+                                          style={{ backgroundColor: entry.color }}
+                                        />
+                                        <span className="truncate">{entry.name}</span>
+                                      </span>
+                                      <span className="font-bold text-white shrink-0">
+                                        {Number(entry.value || 0).toFixed(2)}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          }}
+                        />
+                        <Legend wrapperStyle={{ fontSize: 10, paddingTop: 6 }} />
                         {(data?.data || []).map((p, idx) => {
                           const colors = ['#10b981', '#06b6d4', '#6366f1', '#f59e0b', '#ec4899'];
                           return (
@@ -520,47 +552,49 @@ export function DashboardProgramPage({ isEmbedded = false }) {
                 </div>
 
                 <div className="pt-2 text-[10px] text-slate-500 text-center">
-                  Akumulasi kontribusi bobot program aktual per bulan
+                  Akumulasi kontribusi bobot program aktual per bulan (0–100)
                 </div>
               </div>
-            </div>
 
-            {/* Card 3: Horizontal Bar Target vs Pelaksanaan */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-              <div className="flex items-center justify-between mb-2">
+              {/* Card 3: Horizontal Bar Target vs Pelaksanaan */}
+              <div className="lg:col-span-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
                 <div>
-                  <h3 className="font-extrabold text-slate-900 text-sm">
-                    Target vs Realisasi per Program
-                  </h3>
-                  <p className="text-[11px] text-slate-500">
-                    Perbandingan jumlah target sesi vs aktual realisasi pelaksanaan
-                  </p>
+                  <div className="flex items-center justify-between mb-2">
+                    <div>
+                      <h3 className="font-extrabold text-slate-900 text-sm">
+                        Target vs Realisasi per Program
+                      </h3>
+                      <p className="text-[11px] text-slate-500">
+                        Perbandingan jumlah target sesi vs aktual realisasi pelaksanaan
+                      </p>
+                    </div>
+                    <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700 shrink-0">
+                      Semua Program
+                    </span>
+                  </div>
+                  <div className="h-60 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        layout="vertical"
+                        data={bu.horizontal_bar}
+                        margin={{ top: 5, right: 20, left: 10, bottom: 5 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
+                        <XAxis type="number" tick={{ fontSize: 11 }} unit=" sesi" />
+                        <YAxis
+                          dataKey="program"
+                          type="category"
+                          tick={{ fontSize: 11 }}
+                          width={125}
+                        />
+                        <Tooltip />
+                        <Legend wrapperStyle={{ fontSize: 11, paddingTop: 4 }} />
+                        <Bar dataKey="target" name="Target Triwulan" fill="#94a3b8" radius={[0, 4, 4, 0]} />
+                        <Bar dataKey="pelaksanaan" name="Realisasi Pelaksanaan" fill="#10b981" radius={[0, 4, 4, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
                 </div>
-                <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
-                  Semua Program
-                </span>
-              </div>
-              <div className="h-56 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    layout="vertical"
-                    data={bu.horizontal_bar}
-                    margin={{ top: 5, right: 20, left: 20, bottom: 5 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
-                    <XAxis type="number" tick={{ fontSize: 11 }} unit=" sesi" />
-                    <YAxis
-                      dataKey="program"
-                      type="category"
-                      tick={{ fontSize: 11 }}
-                      width={130}
-                    />
-                    <Tooltip />
-                    <Legend wrapperStyle={{ fontSize: 11, paddingTop: 4 }} />
-                    <Bar dataKey="target" name="Target Triwulan" fill="#94a3b8" radius={[0, 4, 4, 0]} />
-                    <Bar dataKey="pelaksanaan" name="Realisasi Pelaksanaan" fill="#10b981" radius={[0, 4, 4, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
               </div>
             </div>
           </div>
